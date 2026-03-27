@@ -1,0 +1,236 @@
+#!/usr/bin/env ruby
+# frozen_string_literal: true
+
+require "fileutils"
+require "xcodeproj"
+
+ROOT = File.expand_path("..", __dir__)
+PROJECT_PATH = File.join(ROOT, "KeywordBlocker.xcodeproj")
+PROJECT_NAME = "KeywordBlocker"
+APP_TARGET_NAME = "KeywordBlockerApp"
+EXTENSION_TARGET_NAME = "KeywordBlockerExtension"
+TEST_TARGET_NAME = "KeywordBlockerTests"
+DEPLOYMENT_TARGET = "17.0"
+APP_BUNDLE_ID = "com.ranax.KeywordBlockerApp"
+EXTENSION_BUNDLE_ID = "#{APP_BUNDLE_ID}.BlockerExtension"
+TEST_BUNDLE_ID = "#{APP_BUNDLE_ID}.Tests"
+APP_TARGET_DEVICE_FAMILY = "1"
+EXTENSION_TARGET_DEVICE_FAMILY = "1,2"
+
+def ensure_group(parent, name)
+    parent.children.find { |child| child.isa == "PBXGroup" && child.path == name } ||
+        parent.new_group(name, name)
+end
+
+def file_reference(project, relative_path)
+    parts = relative_path.split("/")
+    group = project.main_group
+
+    parts[0...-1].each do |part|
+        group = ensure_group(group, part)
+    end
+
+    group.files.find { |file| file.path == parts.last } || group.new_file(parts.last)
+end
+
+def add_sources(project, target, paths)
+    paths.each do |path|
+        target.add_file_references([file_reference(project, path)])
+    end
+end
+
+def add_resources(project, target, paths)
+    paths.each do |path|
+        target.resources_build_phase.add_file_reference(file_reference(project, path), true)
+    end
+end
+
+def register_support_files(project, paths)
+    paths.each do |path|
+        file_reference(project, path)
+    end
+end
+
+def configure_project(project)
+    project.root_object.attributes["LastUpgradeCheck"] = "1600"
+    project.root_object.attributes["ORGANIZATIONNAME"] = "Codex"
+
+    project.build_configuration_list.build_configurations.each do |config|
+        settings = config.build_settings
+        settings["CLANG_ENABLE_MODULES"] = "YES"
+        settings["DEVELOPMENT_TEAM"] = ""
+        settings["IPHONEOS_DEPLOYMENT_TARGET"] = DEPLOYMENT_TARGET
+        settings["SDKROOT"] = "iphoneos"
+        settings["SUPPORTED_PLATFORMS"] = "iphoneos iphonesimulator"
+        settings["SWIFT_VERSION"] = "5.0"
+        settings["TARGETED_DEVICE_FAMILY"] = "1"
+    end
+end
+
+def configure_target(
+    target,
+    bundle_id:,
+    info_plist:,
+    entitlements: nil,
+    extension_target: false,
+    targeted_device_family: APP_TARGET_DEVICE_FAMILY,
+    app_target: false
+)
+    target.build_configurations.each do |config|
+        settings = config.build_settings
+        settings["ASSETCATALOG_COMPILER_APPICON_NAME"] = "AppIcon" if app_target
+        settings["ASSETCATALOG_COMPILER_GLOBAL_ACCENT_COLOR_NAME"] = "AccentColor" if app_target
+        settings["CODE_SIGN_STYLE"] = "Automatic"
+        settings["CURRENT_PROJECT_VERSION"] = "1"
+        settings["DEVELOPMENT_TEAM"] = ""
+        settings["GENERATE_INFOPLIST_FILE"] = "NO"
+        settings["INFOPLIST_FILE"] = info_plist
+        settings["IPHONEOS_DEPLOYMENT_TARGET"] = DEPLOYMENT_TARGET
+        settings["LD_RUNPATH_SEARCH_PATHS"] = extension_target ? "$(inherited) @executable_path/Frameworks @executable_path/../../Frameworks" : "$(inherited) @executable_path/Frameworks"
+        settings["MARKETING_VERSION"] = "1.0"
+        settings["PRODUCT_BUNDLE_IDENTIFIER"] = bundle_id
+        settings["PRODUCT_NAME"] = "$(TARGET_NAME)"
+        settings["SDKROOT"] = "iphoneos"
+        settings["SUPPORTED_PLATFORMS"] = "iphoneos iphonesimulator"
+        settings["SWIFT_VERSION"] = "5.0"
+        settings["TARGETED_DEVICE_FAMILY"] = targeted_device_family
+
+        if entitlements
+            settings["CODE_SIGN_ENTITLEMENTS"] = entitlements
+        end
+
+        if extension_target
+            settings["APPLICATION_EXTENSION_API_ONLY"] = "YES"
+            settings["SKIP_INSTALL"] = "YES"
+        end
+    end
+end
+
+def configure_test_target(target)
+    target.build_configurations.each do |config|
+        settings = config.build_settings
+        settings["BUNDLE_LOADER"] = "$(TEST_HOST)"
+        settings["CODE_SIGN_STYLE"] = "Automatic"
+        settings["CURRENT_PROJECT_VERSION"] = "1"
+        settings["DEVELOPMENT_TEAM"] = ""
+        settings["GENERATE_INFOPLIST_FILE"] = "YES"
+        settings["IPHONEOS_DEPLOYMENT_TARGET"] = DEPLOYMENT_TARGET
+        settings["LD_RUNPATH_SEARCH_PATHS"] = "$(inherited) @executable_path/Frameworks @loader_path/Frameworks"
+        settings["MARKETING_VERSION"] = "1.0"
+        settings["PRODUCT_BUNDLE_IDENTIFIER"] = TEST_BUNDLE_ID
+        settings["PRODUCT_NAME"] = "$(TARGET_NAME)"
+        settings["SDKROOT"] = "iphoneos"
+        settings["SUPPORTED_PLATFORMS"] = "iphoneos iphonesimulator"
+        settings["SWIFT_VERSION"] = "5.0"
+        settings["TARGETED_DEVICE_FAMILY"] = "1"
+        settings["TEST_HOST"] = "$(BUILT_PRODUCTS_DIR)/#{APP_TARGET_NAME}.app/#{APP_TARGET_NAME}"
+    end
+end
+
+def enable_app_groups(project, target)
+    attributes = project.root_object.attributes["TargetAttributes"] ||= {}
+    attributes[target.uuid] ||= {}
+    attributes[target.uuid]["DevelopmentTeam"] = ""
+    attributes[target.uuid]["ProvisioningStyle"] = "Automatic"
+    attributes[target.uuid]["SystemCapabilities"] = {
+        "com.apple.ApplicationGroups.iOS" => { "enabled" => 1 },
+    }
+end
+
+def remove_default_frameworks(project, target)
+    target.frameworks_build_phase.files.each(&:remove_from_project)
+end
+
+FileUtils.rm_rf(PROJECT_PATH)
+project = Xcodeproj::Project.new(PROJECT_PATH)
+configure_project(project)
+
+shared_sources = [
+    "KeywordBlockerShared/AppConfiguration.swift",
+    "KeywordBlockerShared/BlockInputNormalizer.swift",
+    "KeywordBlockerShared/BlockSettings.swift",
+    "KeywordBlockerShared/ContentBlockerRule.swift",
+    "KeywordBlockerShared/BlockRuleCompiler.swift",
+    "KeywordBlockerShared/ReloadMetadata.swift",
+    "KeywordBlockerShared/StorageService.swift",
+]
+
+app_sources = [
+    "KeywordBlockerApp/App/KeywordBlockerApp.swift",
+    "KeywordBlockerApp/App/BlockerReloadService.swift",
+    "KeywordBlockerApp/App/BlockerViewModel.swift",
+    "KeywordBlockerApp/App/ContentView.swift",
+]
+
+extension_sources = [
+    "KeywordBlockerExtension/ContentBlockerRequestHandler.swift",
+]
+
+test_sources = [
+    "KeywordBlockerCoreTests/BlockRuleCompilerTests.swift",
+]
+
+support_files = [
+    "KeywordBlockerApp/Info.plist",
+    "KeywordBlockerApp/KeywordBlockerApp.entitlements",
+    "KeywordBlockerApp/Assets.xcassets",
+    "KeywordBlockerExtension/Info.plist",
+    "KeywordBlockerExtension/KeywordBlockerExtension.entitlements",
+]
+
+app_resources = [
+    "KeywordBlockerApp/Assets.xcassets",
+]
+
+register_support_files(project, support_files)
+
+app_target = project.new_target(:application, APP_TARGET_NAME, :ios, DEPLOYMENT_TARGET)
+extension_target = project.new_target(:app_extension, EXTENSION_TARGET_NAME, :ios, DEPLOYMENT_TARGET)
+test_target = project.new_target(:unit_test_bundle, TEST_TARGET_NAME, :ios, DEPLOYMENT_TARGET)
+
+[app_target, extension_target, test_target].each do |target|
+    remove_default_frameworks(project, target)
+end
+
+frameworks_group = project.main_group.children.find { |child| child.display_name == "Frameworks" }
+frameworks_group&.remove_from_project
+
+configure_target(
+    app_target,
+    bundle_id: APP_BUNDLE_ID,
+    info_plist: "KeywordBlockerApp/Info.plist",
+    entitlements: "KeywordBlockerApp/KeywordBlockerApp.entitlements",
+    targeted_device_family: APP_TARGET_DEVICE_FAMILY,
+    app_target: true
+)
+
+configure_target(
+    extension_target,
+    bundle_id: EXTENSION_BUNDLE_ID,
+    info_plist: "KeywordBlockerExtension/Info.plist",
+    entitlements: "KeywordBlockerExtension/KeywordBlockerExtension.entitlements",
+    extension_target: true,
+    targeted_device_family: EXTENSION_TARGET_DEVICE_FAMILY
+)
+
+configure_test_target(test_target)
+
+add_sources(project, app_target, shared_sources + app_sources)
+add_sources(project, extension_target, shared_sources + extension_sources)
+add_sources(project, test_target, test_sources)
+add_resources(project, app_target, app_resources)
+
+app_target.add_dependency(extension_target)
+test_target.add_dependency(app_target)
+
+embed_phase = app_target.copy_files_build_phases.find { |phase| phase.name == "Embed App Extensions" } ||
+    app_target.new_copy_files_build_phase("Embed App Extensions")
+embed_phase.symbol_dst_subfolder_spec = :plug_ins
+embed_phase.add_file_reference(extension_target.product_reference, true)
+
+enable_app_groups(project, app_target)
+enable_app_groups(project, extension_target)
+
+project.save
+
+puts "Generated #{PROJECT_NAME}.xcodeproj"

@@ -1,0 +1,9 @@
+.DS_Store
+.bundle/
+.build/
+.derived/
+.swiftpm/
+DerivedData/
+vendor/bundle/
+*.xcuserstate
+xcuserdata/
