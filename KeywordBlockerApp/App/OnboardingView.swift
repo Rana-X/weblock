@@ -182,16 +182,12 @@ struct OnboardingView: View {
                     if ok { step = .pickApps }
                 }
             } label: {
-                Text("Allow")
+                // No skip: blocking needs Screen Time. After a denial, just try again.
+                Text(viewModel.screenTimeError == nil ? "Allow" : "Try again")
             }
             .buttonStyle(.primary)
             .disabled(isWorking)
             .accessibilityHint("Asks iOS for Screen Time access.")
-
-            if !viewModel.isScreenTimeAuthorized {
-                Button("Skip for now") { step = .pickApps }
-                    .buttonStyle(.quiet)
-            }
 
         case .pickApps:
             Button("Pick apps") {
