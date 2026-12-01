@@ -20,7 +20,7 @@ DEVELOPMENT_TEAM = "PN9G8W86X6"
 # Live App Store app (checked 2026-12-01): "WebLock Focus Blocker" 1.0.1,
 # bundle com.ranax.weblock.BlockerExtension. This build ships as an update to it.
 MARKETING_VERSION = "1.1.0"
-BUILD_NUMBER = "2"
+BUILD_NUMBER = "3"
 EXTENSION_TARGET_DEVICE_FAMILY = "1,2"
 
 # --- Variants (one codebase, compile-time switch) ---
@@ -240,9 +240,12 @@ support_files = [
     "KeywordBlockerApp/Assets.xcassets",
     "KeywordBlockerExtension/Info.plist",
     "KeywordBlockerExtension/KeywordBlockerExtension.entitlements",
+    "KeywordBlockerApp/PrivacyInfo.xcprivacy",
+    "KeywordBlockerExtension/PrivacyInfo.xcprivacy",
 ]
 
 app_resources = [
+    "KeywordBlockerApp/PrivacyInfo.xcprivacy",
     "KeywordBlockerApp/Assets.xcassets",
 ]
 
@@ -283,6 +286,7 @@ add_sources(project, app_target, shared_sources + app_sources)
 add_sources(project, extension_target, shared_sources + extension_sources)
 add_sources(project, test_target, test_sources)
 add_resources(project, app_target, app_resources)
+add_resources(project, extension_target, ["KeywordBlockerExtension/PrivacyInfo.xcprivacy"])
 
 app_target.add_dependency(extension_target)
 test_target.add_dependency(app_target)
