@@ -22,7 +22,11 @@ struct OnboardingView: View {
         case safari, strongest
     }
 
+    #if DEBUG
+    @State private var step: Step = DemoMode.has("-demoTip") ? .strongest : .safari
+    #else
     @State private var step: Step = .safari
+    #endif
     #endif
     @State private var isWorking = false
 

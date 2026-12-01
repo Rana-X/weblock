@@ -488,12 +488,27 @@ final class BlockerViewModel: ObservableObject {
 ///  -demoHome        home screen with sample data
 ///  -demoTap         tap-to-unlock screen at 412 taps
 ///  -demoOnboarding  fresh onboarding, step 1 (Safari-only build: Safari switch shows Off)
+/// Modifiers (App Store screenshots):
+///  -demoSafariOn    onboarding: Safari switch shows On
+///  -demoTip         onboarding: open on the final tip screen (Safari-only build)
+///  -demoExtraSites  home: add a few user sites to the sample list
+///  -demoScrollY 0.9 home: initial scroll position, 0 = top, 1 = bottom
 enum DemoMode: String {
     case home = "-demoHome"
     case tap = "-demoTap"
     case onboarding = "-demoOnboarding"
 
     static let current: DemoMode? = ProcessInfo.processInfo.arguments.lazy.compactMap(DemoMode.init(rawValue:)).first
+
+    static func has(_ flag: String) -> Bool { ProcessInfo.processInfo.arguments.contains(flag) }
+
+    /// Value after `-demoScrollY`, clamped to 0...1.
+    static var scrollY: Double? {
+        let args = ProcessInfo.processInfo.arguments
+        guard let i = args.firstIndex(of: "-demoScrollY"), i + 1 < args.count,
+              let y = Double(args[i + 1]) else { return nil }
+        return min(max(y, 0), 1)
+    }
 }
 
 /// Frozen clock for the demo tap screen.
@@ -513,7 +528,8 @@ extension BlockerViewModel {
         let storage = StorageService(suiteName: suite)
         if mode != .onboarding {
             try? storage.save(BlockSettings(
-                blockedDomains: AppConfiguration.defaultBlockedDomains,
+                blockedDomains: AppConfiguration.defaultBlockedDomains
+                    + (DemoMode.has("-demoExtraSites") ? ["bsky.app", "espn.com", "facebook.com"] : []),
                 blockedKeywords: ["shorts", "trailer"],
                 isBlockingEnabled: true
             ))
@@ -530,7 +546,7 @@ extension BlockerViewModel {
             }
         }
 
-        let safariOn = mode != .onboarding
+        let safariOn = mode != .onboarding || DemoMode.has("-demoSafariOn")
         let model = BlockerViewModel(
             storageService: storage,
             tapUnlock: tapUnlock,

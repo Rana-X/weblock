@@ -37,7 +37,10 @@ struct HomeView: View {
         }
         .scrollDismissesKeyboard(.immediately)
         #if DEBUG
-        .defaultScrollAnchor(ProcessInfo.processInfo.arguments.contains("-demoScrollBottom") ? .bottom : .top)
+        .defaultScrollAnchor(
+            DemoMode.scrollY.map { UnitPoint(x: 0.5, y: $0) }
+                ?? (DemoMode.has("-demoScrollBottom") ? .bottom : .top)
+        )
         #endif
         .refreshable { await viewModel.refreshAll() }
         .background(Theme.bg.ignoresSafeArea())
