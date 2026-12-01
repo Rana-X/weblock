@@ -1,6 +1,8 @@
 # KeywordBlocker
 
-Minimal iPhone Safari blocker built with SwiftUI plus a Safari Content Blocker extension.
+iPhone blocker for YouTube (and any site you add). Uses Screen Time (FamilyControls + ManagedSettings) to block sites in **every browser** and shield the YouTube app, plus a Safari Content Blocker as an extra layer.
+
+See `REBUILD_NOTES.md` (architecture, bypasses), `APP_STORE_RELEASE.md`, `ENTITLEMENT_REQUEST.md`.
 
 ## What it does
 
@@ -8,7 +10,8 @@ Minimal iPhone Safari blocker built with SwiftUI plus a Safari Content Blocker e
 - Blocks URLs and search queries containing keywords you add.
 - Stores everything locally on the device.
 - Uses no login, backend, or cloud sync.
-- Works only in Safari and does not affect other apps.
+- Blocks in every browser (Screen Time) and shields picked apps.
+- Removing a site or turning off needs a friend code or a 24h wait.
 - Keeps using the saved rules after you close the app.
 
 ## Project layout

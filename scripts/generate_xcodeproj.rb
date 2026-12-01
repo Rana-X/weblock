@@ -15,6 +15,13 @@ APP_BUNDLE_ID = "com.ranax.KeywordBlockerApp"
 EXTENSION_BUNDLE_ID = "#{APP_BUNDLE_ID}.BlockerExtension"
 TEST_BUNDLE_ID = "#{APP_BUNDLE_ID}.Tests"
 APP_TARGET_DEVICE_FAMILY = "1"
+# Team from the local "Apple Development" certificate (OU field).
+DEVELOPMENT_TEAM = "PN9G8W86X6"
+# Live App Store check (2026-12-01): com.ranax.KeywordBlockerApp is NOT on the store.
+# The shipped app found is "WebLock Focus Blocker" 1.0.1 (bundle com.ranax.weblock.BlockerExtension).
+# 1.1.0 is above both. See REBUILD_NOTES.md before archiving.
+MARKETING_VERSION = "1.1.0"
+BUILD_NUMBER = "2"
 EXTENSION_TARGET_DEVICE_FAMILY = "1,2"
 
 def ensure_group(parent, name)
@@ -58,7 +65,7 @@ def configure_project(project)
     project.build_configuration_list.build_configurations.each do |config|
         settings = config.build_settings
         settings["CLANG_ENABLE_MODULES"] = "YES"
-        settings["DEVELOPMENT_TEAM"] = ""
+        settings["DEVELOPMENT_TEAM"] = DEVELOPMENT_TEAM
         settings["IPHONEOS_DEPLOYMENT_TARGET"] = DEPLOYMENT_TARGET
         settings["SDKROOT"] = "iphoneos"
         settings["SUPPORTED_PLATFORMS"] = "iphoneos iphonesimulator"
@@ -81,13 +88,13 @@ def configure_target(
         settings["ASSETCATALOG_COMPILER_APPICON_NAME"] = "AppIcon" if app_target
         settings["ASSETCATALOG_COMPILER_GLOBAL_ACCENT_COLOR_NAME"] = "AccentColor" if app_target
         settings["CODE_SIGN_STYLE"] = "Automatic"
-        settings["CURRENT_PROJECT_VERSION"] = "1"
-        settings["DEVELOPMENT_TEAM"] = ""
+        settings["CURRENT_PROJECT_VERSION"] = BUILD_NUMBER
+        settings["DEVELOPMENT_TEAM"] = DEVELOPMENT_TEAM
         settings["GENERATE_INFOPLIST_FILE"] = "NO"
         settings["INFOPLIST_FILE"] = info_plist
         settings["IPHONEOS_DEPLOYMENT_TARGET"] = DEPLOYMENT_TARGET
         settings["LD_RUNPATH_SEARCH_PATHS"] = extension_target ? "$(inherited) @executable_path/Frameworks @executable_path/../../Frameworks" : "$(inherited) @executable_path/Frameworks"
-        settings["MARKETING_VERSION"] = "1.0"
+        settings["MARKETING_VERSION"] = MARKETING_VERSION
         settings["PRODUCT_BUNDLE_IDENTIFIER"] = bundle_id
         settings["PRODUCT_NAME"] = "$(TARGET_NAME)"
         settings["SDKROOT"] = "iphoneos"
@@ -111,12 +118,12 @@ def configure_test_target(target)
         settings = config.build_settings
         settings["BUNDLE_LOADER"] = "$(TEST_HOST)"
         settings["CODE_SIGN_STYLE"] = "Automatic"
-        settings["CURRENT_PROJECT_VERSION"] = "1"
-        settings["DEVELOPMENT_TEAM"] = ""
+        settings["CURRENT_PROJECT_VERSION"] = BUILD_NUMBER
+        settings["DEVELOPMENT_TEAM"] = DEVELOPMENT_TEAM
         settings["GENERATE_INFOPLIST_FILE"] = "YES"
         settings["IPHONEOS_DEPLOYMENT_TARGET"] = DEPLOYMENT_TARGET
         settings["LD_RUNPATH_SEARCH_PATHS"] = "$(inherited) @executable_path/Frameworks @loader_path/Frameworks"
-        settings["MARKETING_VERSION"] = "1.0"
+        settings["MARKETING_VERSION"] = MARKETING_VERSION
         settings["PRODUCT_BUNDLE_IDENTIFIER"] = TEST_BUNDLE_ID
         settings["PRODUCT_NAME"] = "$(TARGET_NAME)"
         settings["SDKROOT"] = "iphoneos"
@@ -127,14 +134,16 @@ def configure_test_target(target)
     end
 end
 
-def enable_app_groups(project, target)
+def enable_capabilities(project, target, family_controls: false)
     attributes = project.root_object.attributes["TargetAttributes"] ||= {}
     attributes[target.uuid] ||= {}
-    attributes[target.uuid]["DevelopmentTeam"] = ""
+    attributes[target.uuid]["DevelopmentTeam"] = DEVELOPMENT_TEAM
     attributes[target.uuid]["ProvisioningStyle"] = "Automatic"
-    attributes[target.uuid]["SystemCapabilities"] = {
+    capabilities = {
         "com.apple.ApplicationGroups.iOS" => { "enabled" => 1 },
     }
+    capabilities["com.apple.FamilyControls"] = { "enabled" => 1 } if family_controls
+    attributes[target.uuid]["SystemCapabilities"] = capabilities
 end
 
 def remove_default_frameworks(project, target)
@@ -153,6 +162,10 @@ shared_sources = [
     "KeywordBlockerShared/BlockRuleCompiler.swift",
     "KeywordBlockerShared/ReloadMetadata.swift",
     "KeywordBlockerShared/StorageService.swift",
+    "KeywordBlockerShared/DomainListEditor.swift",
+    "KeywordBlockerShared/LockState.swift",
+    "KeywordBlockerShared/PasscodeHasher.swift",
+    "KeywordBlockerShared/SecretStore.swift",
 ]
 
 app_sources = [
@@ -160,6 +173,9 @@ app_sources = [
     "KeywordBlockerApp/App/BlockerReloadService.swift",
     "KeywordBlockerApp/App/BlockerViewModel.swift",
     "KeywordBlockerApp/App/ContentView.swift",
+    "KeywordBlockerApp/App/ScreenTimeService.swift",
+    "KeywordBlockerApp/App/OnboardingView.swift",
+    "KeywordBlockerApp/App/HomeView.swift",
 ]
 
 extension_sources = [
@@ -168,6 +184,10 @@ extension_sources = [
 
 test_sources = [
     "KeywordBlockerCoreTests/BlockRuleCompilerTests.swift",
+    "KeywordBlockerCoreTests/DomainListEditorTests.swift",
+    "KeywordBlockerCoreTests/LockStateTests.swift",
+    "KeywordBlockerCoreTests/PasscodeTests.swift",
+    "KeywordBlockerCoreTests/ContentBlockerJSONTests.swift",
 ]
 
 support_files = [
@@ -228,8 +248,8 @@ embed_phase = app_target.copy_files_build_phases.find { |phase| phase.name == "E
 embed_phase.symbol_dst_subfolder_spec = :plug_ins
 embed_phase.add_file_reference(extension_target.product_reference, true)
 
-enable_app_groups(project, app_target)
-enable_app_groups(project, extension_target)
+enable_capabilities(project, app_target, family_controls: true)
+enable_capabilities(project, extension_target)
 
 project.save
 

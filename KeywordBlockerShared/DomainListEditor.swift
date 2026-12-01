@@ -1,0 +1,76 @@
+import Foundation
+
+/// Pure rules for changing the blocked-domain list.
+/// Adding is always free (up to the cap). Removing needs an unlock.
+public enum DomainListEditor {
+    public enum AddResult: Equatable, Sendable {
+        case added(String, [String])
+        case invalid
+        case duplicate(String)
+        case limitReached(max: Int)
+    }
+
+    public enum RemoveResult: Equatable, Sendable {
+        case removed([String])
+        case locked
+        case notFound
+    }
+
+    public static func add(
+        _ rawValue: String,
+        to domains: [String],
+        maxCount: Int = AppConfiguration.maxBlockedDomains
+    ) -> AddResult {
+        guard let normalized = BlockInputNormalizer.normalizeDomain(rawValue) else {
+            return .invalid
+        }
+
+        if domains.contains(normalized) {
+            return .duplicate(normalized)
+        }
+
+        guard domains.count < maxCount else {
+            return .limitReached(max: maxCount)
+        }
+
+        return .added(normalized, (domains + [normalized]).sorted())
+    }
+
+    public static func remove(
+        _ domain: String,
+        from domains: [String],
+        isUnlocked: Bool
+    ) -> RemoveResult {
+        guard isUnlocked else {
+            return .locked
+        }
+
+        guard domains.contains(domain) else {
+            return .notFound
+        }
+
+        return .removed(domains.filter { $0 != domain })
+    }
+
+    /// Merges the default list into an existing list, respecting the cap.
+    public static func mergingDefaults(
+        into domains: [String],
+        defaults: [String] = AppConfiguration.defaultBlockedDomains,
+        maxCount: Int = AppConfiguration.maxBlockedDomains
+    ) -> [String] {
+        var result = Array(Set(domains.compactMap(BlockInputNormalizer.normalizeDomain)))
+        for domain in defaults.compactMap(BlockInputNormalizer.normalizeDomain)
+        where !result.contains(domain) && result.count < maxCount {
+            result.append(domain)
+        }
+        return result.sorted()
+    }
+
+    /// Clamps a list to the cap (keeps the first `maxCount` after sorting).
+    public static func clamped(
+        _ domains: [String],
+        maxCount: Int = AppConfiguration.maxBlockedDomains
+    ) -> [String] {
+        Array(domains.prefix(maxCount))
+    }
+}

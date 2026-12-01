@@ -3,10 +3,18 @@ import SwiftUI
 @main
 struct KeywordBlockerApp: App {
     @StateObject private var viewModel = BlockerViewModel()
+    @Environment(\.scenePhase) private var scenePhase
 
     var body: some Scene {
         WindowGroup {
             ContentView(viewModel: viewModel)
+                .task { await viewModel.refreshAll() }
+                .onChange(of: scenePhase) { _, phase in
+                    // Re-apply on every foreground so settings can never drift.
+                    if phase == .active {
+                        Task { await viewModel.refreshAll() }
+                    }
+                }
         }
     }
 }

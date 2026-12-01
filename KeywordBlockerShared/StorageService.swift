@@ -42,6 +42,35 @@ public final class StorageService {
         defaults.set(data, forKey: AppConfiguration.reloadMetadataKey)
     }
 
+    public func loadLockState() -> LockState {
+        guard let data = defaults.data(forKey: AppConfiguration.lockStateKey),
+              let state = try? decoder.decode(LockState.self, from: data) else {
+            return .locked
+        }
+
+        return state
+    }
+
+    public func saveLockState(_ state: LockState) throws {
+        let data = try encoder.encode(state)
+        defaults.set(data, forKey: AppConfiguration.lockStateKey)
+    }
+
+    /// Raw encoded `FamilyActivitySelection` (kept opaque so the extension and tests
+    /// do not need FamilyControls).
+    public func loadAppSelectionData() -> Data? {
+        defaults.data(forKey: AppConfiguration.appSelectionKey)
+    }
+
+    public func saveAppSelectionData(_ data: Data?) {
+        defaults.set(data, forKey: AppConfiguration.appSelectionKey)
+    }
+
+    public var isOnboardingComplete: Bool {
+        get { defaults.bool(forKey: AppConfiguration.onboardingCompleteKey) }
+        set { defaults.set(newValue, forKey: AppConfiguration.onboardingCompleteKey) }
+    }
+
     private var defaults: UserDefaults {
         defaultsProvider(suiteName) ?? .standard
     }
