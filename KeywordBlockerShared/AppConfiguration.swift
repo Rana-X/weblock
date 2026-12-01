@@ -30,5 +30,20 @@ public enum AppConfiguration {
         "youtubei.googleapis.com",
         "googlevideo.com",
         "ytimg.com",
+        // Other YouTube hosts
+        "youtube.googleapis.com",
+        "yt3.ggpht.com",
+        "youtubekids.com",
+        "youtube-ui.l.google.com",
+        "tv.youtube.com",
+        "studio.youtube.com",
+        "gaming.youtube.com",
+        // Mirrors / front-ends
+        "yewtu.be",
+        "invidious.io",
+        "piped.video",
+        "piped.kavin.rocks",
+        "inv.nadeko.net",
+        "invidious.nerdvpn.de",
     ]
 }

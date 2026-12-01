@@ -31,7 +31,7 @@ Ships as an **update** to the live app **WebLock Focus Blocker** (id6762103160).
 
 ## 2. Test on your iPhone first
 - Plug in iPhone → pick it as run destination → **Run**.
-- Onboarding: Allow Screen Time → pick YouTube → tip screen → Start blocking.
+- Onboarding: Allow Screen Time → pick YouTube → **Block now** → tip screen → Done.
 - Check: youtube.com blocked in **Safari and Chrome**; YouTube app shows a shield.
 
 ## 3. Archive + upload
@@ -58,7 +58,7 @@ Ships as an **update** to the live app **WebLock Focus Blocker** (id6762103160).
 > How to test:
 > 1. Launch → tap **Allow** → approve Screen Time access (needs device passcode).
 > 2. Tap **Pick apps** → choose any app → Done.
-> 3. Tap **Next** → **Start blocking**. Open Safari or Chrome → youtube.com is blocked.
+> 3. Tap **Block now** → **Done**. Open Safari or Chrome → youtube.com is blocked.
 > 4. To undo: in the app tap **Disable (1000 taps)** and tap the moving red **Disable** button 1000 times (at least 250 ms apart; about 4–5 minutes). This friction is the core feature. Then tap **Go** → **Turn blocking off**. All restrictions clear.
 > 5. Faster undo for review: Settings → Screen Time → turn off this app's Screen Time access.
 >

@@ -24,6 +24,8 @@ final class BlockerViewModel: ObservableObject {
 
     // Onboarding
     @Published private(set) var isOnboardingComplete: Bool
+    /// Blocking is already on; the last setup screen (the tip) is still showing.
+    @Published var isShowingSetupTip = false
 
     // Input + feedback
     @Published var newDomain = ""
@@ -79,7 +81,9 @@ final class BlockerViewModel: ObservableObject {
     var tapCount: Int { tapUnlock.count }
     var tapTarget: Int { tapUnlock.target }
     var cooldownStatus: LockState.CooldownStatus { lockState.cooldownStatus(at: now) }
-    var domainCountText: String { "\(blockedDomains.count) of \(AppConfiguration.maxBlockedDomains)" }
+    var domainCountText: String {
+        "\(blockedDomains.count) of \(AppConfiguration.maxBlockedDomains) · \(DomainListEditor.slotsLeft(blockedDomains)) left"
+    }
     var isAtDomainCap: Bool { blockedDomains.count >= AppConfiguration.maxBlockedDomains }
     var blockedAppCount: Int { appSelection.applicationTokens.count + appSelection.categoryTokens.count }
     var isSimulator: Bool { ScreenTimeService.isSimulator }
@@ -126,8 +130,11 @@ final class BlockerViewModel: ObservableObject {
         now = Date()
         let pruned = lockState.pruned(at: now)
         if pruned != lockState {
+            let sessionEnded = lockState.unlockedUntil != nil && pruned.unlockedUntil == nil
             lockState = pruned
             try? storageService.saveLockState(pruned)
+            // 24h-wait session ran out: push shields + anti-delete back to iOS.
+            if sessionEnded { applyScreenTime() }
         }
         if tapUnlock.expireIfNeeded() {
             // 2 min ran out. Lock again and push the full block back to iOS.
@@ -327,7 +334,10 @@ final class BlockerViewModel: ObservableObject {
 
     // MARK: - Onboarding
 
+    /// Turns blocking ON right away. Called when setup step 2 ends; there is no
+    /// skippable "start" step. The tip screen shows after this, with blocking already on.
     func completeOnboarding() async {
+        isShowingSetupTip = true
         blockedDomains = DomainListEditor.mergingDefaults(into: blockedDomains)
         isBlockingEnabled = true
         storageService.isOnboardingComplete = true

@@ -57,7 +57,8 @@ final class ScreenTimeService {
             return
         }
 
-        let webDomains = Set(DomainListEditor.clamped(domains).map { WebDomain(domain: $0) })
+        // Adds www. variants in spare slots (SDK does not promise subdomain coverage).
+        let webDomains = Set(DomainListEditor.filterDomains(for: domains).map { WebDomain(domain: $0) })
         // `.specific(domains)` = block exactly these domains in every browser.
         // SDK (iOS 27.2) doc: "The policy blocks the specified domains. Your app can block up to 50."
         // (`.auto` would also force Apple's adult-content filter on; we don't want that.)

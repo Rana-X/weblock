@@ -98,22 +98,27 @@ struct OnboardingView: View {
             if !viewModel.isScreenTimeAuthorized {
                 bullet("Needs Screen Time first. You can do this later.")
             }
-            Button { step = .strongest } label: {
-                Text("Next").font(.title3.bold()).frame(maxWidth: .infinity, minHeight: 44)
+            BigButton("Block now", systemImage: "lock.shield.fill") {
+                Task {
+                    isWorking = true
+                    await viewModel.completeOnboarding()
+                    isWorking = false
+                    step = .strongest
+                }
             }
+            .disabled(isWorking)
 
         case .strongest:
-            header("Last step: make it stick", icon: "lock.fill")
+            header("Blocking is ON. Make it stick.", icon: "lock.fill")
+            bullet("**Strongest step:** ask a friend to set Settings → Screen Time → Lock Screen Time Settings passcode. Then you can't remove WebLock's access.")
             bullet("Right now **you** can still turn off Screen Time access in Settings.")
-            bullet("Fix that. Open **Settings**.")
-            bullet("**Screen Time** → **Lock Screen Time Settings**.")
             bullet("**Your friend** types a new 4-digit code. Not you.")
             Divider()
             bullet("To unlock in this app: tap **Disable 1000 times**. Or wait **24 hours**.")
             bullet("While blocking is on, **no app can be deleted**. That keeps this app safe.")
             bullet("To delete apps: unlock, turn off, then delete.")
-            BigButton("Start blocking", systemImage: "lock.shield.fill") {
-                Task { await viewModel.completeOnboarding() }
+            BigButton("Done", systemImage: "checkmark") {
+                viewModel.isShowingSetupTip = false
             }
         }
     }

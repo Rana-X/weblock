@@ -38,12 +38,15 @@
 - 24h wait: request → wait 24h → 1h window to use → 10-min unlock. Cancel anytime.
 - Clock set backwards → wait restarts; open tap window closes.
 - Friend passcode removed (never shipped). Dev installs may keep an orphan Keychain item `…friend-passcode`; harmless, unused.
-- Re-applies all ManagedSettings on every launch + foreground (`scenePhase == .active`).
+- Re-applies all ManagedSettings (filter, YouTube shield, `denyAppRemoval`) on launch, foreground (`scenePhase == .active`), tap-window close/use, 24h-session end, Lock now.
+- **Default list: 21 domains** (YouTube hosts + mirrors: yewtu.be, invidious.io, piped.video, piped.kavin.rocks, inv.nadeko.net, invidious.nerdvpn.de, …). UI shows slots left (29).
+- Onboarding: Screen Time → pick apps → **Block now** (blocking ON immediately) → tip screen. No skippable start step.
 - Nothing is enforced until onboarding finishes.
 - One named store: `com.ranax.weblock.main`. Turn off = `clearAllSettings()`.
 
 ## API facts checked in SDK (iOS 27.2)
 - Signature: `case specific(_: Set<WebDomain>)`. SDK doc: "The policy blocks the specified domains. Your app can block up to 50 web domains at once." **We use this.**
+- **Subdomains: not stated** in SDK docs (swiftinterface + swiftdoc checked). So `DomainListEditor.filterDomains` adds a `www.` variant for each bare domain, only in spare slots (user sites win). `m.youtube.com` is in the default list. Verify on device whether e.g. `music.youtube.com` is blocked by `youtube.com` alone.
 - `.auto(domains, except:)` also blocks your domains but forces Apple's adult filter on. Not used.
 - Any filter policy ≠ `.none` disables Safari Private Browsing (good: one less bypass).
 - `AuthorizationStatus.approvedWithDataAccess` (iOS 26.4+) treated as approved.
@@ -59,7 +62,7 @@
 | Settings → Screen Time → revoke app's access | **Open** (main bypass) | Friend sets Screen Time passcode (Lock Screen Time Settings). Shown in onboarding tip + home. |
 | Turn off Screen Time entirely | Open | Same Screen Time passcode (set by a friend). |
 | VPN / proxy / DNS tricks | Partial | Screen Time filter is on-device; VPN doesn't usually beat it, but alt front-ends (Invidious, Piped, NewPipe mirrors) are different domains. Add them to the list. |
-| Other domains (invidious, yewtu.be, piped.video, y2mate…) | Open | Add each (50 cap). |
+| Other domains (invidious, yewtu.be, piped.video, y2mate…) | Partial | Main mirrors in default list. New instances appear often; add each (50 cap). |
 | Desktop-site toggle / YouTube in other apps' web views (Google app, Reddit, Discord embeds) | Partial | Web filter covers WebKit views system-wide; `googlevideo.com` + `ytimg.com` kill streams/thumbnails. In-app players using native code can slip. Shield those apps. |
 | YouTube via Google app search results | Partial | Shield Google app or add google.com. |
 | Another device / computer | Open | Out of scope. |
@@ -71,7 +74,7 @@
 | Non-WebKit browsers (EU alt engines) | Unknown | Screen Time filter should still apply; verify on device. |
 
 ## Tests
-- 48 tests / 6 suites (Swift Testing): normalization, 50-cap, tap unlock (count, 250 ms floor, 10 s reset, background reset, window at 1000, 2-min expiry, one action, button bounds), cooldown, content-blocker JSON + regex.
+- 50 tests / 6 suites (Swift Testing): normalization, 50-cap, tap unlock (count, 250 ms floor, 10 s reset, background reset, window at 1000, 2-min expiry, one action, button bounds), www. filter variants, cooldown, content-blocker JSON + regex.
 - Run: `swift test` (macOS) or `xcodebuild test -scheme KeywordBlockerApp -destination 'platform=iOS Simulator,name=iPhone 17'`.
 
 ## Regenerate project

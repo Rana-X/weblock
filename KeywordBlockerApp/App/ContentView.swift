@@ -4,7 +4,7 @@ struct ContentView: View {
     @ObservedObject var viewModel: BlockerViewModel
 
     var body: some View {
-        if viewModel.isOnboardingComplete {
+        if viewModel.isOnboardingComplete && !viewModel.isShowingSetupTip {
             HomeView(viewModel: viewModel)
         } else {
             OnboardingView(viewModel: viewModel)

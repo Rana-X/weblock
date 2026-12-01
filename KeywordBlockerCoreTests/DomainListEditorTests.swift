@@ -28,13 +28,22 @@ struct DomainNormalizationTests {
     @Test
     func defaultListIsValidAndNormalized() {
         let defaults = AppConfiguration.defaultBlockedDomains
-        #expect(defaults.count == 8)
+        #expect(defaults.count == 21)
+        #expect(Set(defaults).count == defaults.count)
         for domain in defaults {
             #expect(BlockInputNormalizer.normalizeDomain(domain) == domain)
         }
         #expect(defaults.contains("youtube.com"))
         #expect(defaults.contains("googlevideo.com"))
-        #expect(defaults.count <= AppConfiguration.maxBlockedDomains)
+        for mirror in ["yewtu.be", "invidious.io", "piped.video", "piped.kavin.rocks", "inv.nadeko.net",
+                       "invidious.nerdvpn.de", "youtube.googleapis.com", "yt3.ggpht.com", "youtubekids.com",
+                       "youtube-ui.l.google.com", "tv.youtube.com", "studio.youtube.com", "gaming.youtube.com"] {
+            #expect(defaults.contains(mirror))
+        }
+        // Room left for the user's own sites, even after www. variants.
+        #expect(defaults.count <= 25)
+        #expect(DomainListEditor.filterDomains(for: defaults).count <= 35)
+        #expect(DomainListEditor.slotsLeft(defaults) == 29)
     }
 }
 
@@ -91,12 +100,27 @@ struct DomainCapTests {
     @Test
     func mergingDefaultsRespectsCapAndDedupes() {
         let merged = DomainListEditor.mergingDefaults(into: ["YouTube.com", "x.com"])
-        #expect(merged.count == 9)
+        #expect(merged.count == AppConfiguration.defaultBlockedDomains.count + 1)
         #expect(merged == merged.sorted())
         #expect(Set(merged).count == merged.count)
 
         let nearlyFull = domains(48)
         #expect(DomainListEditor.mergingDefaults(into: nearlyFull).count == 50)
+    }
+
+    @Test
+    func filterAddsWwwVariantsForBareDomains() {
+        let result = DomainListEditor.filterDomains(for: ["m.youtube.com", "youtube.com", "youtu.be"])
+        #expect(result == ["m.youtube.com", "youtube.com", "youtu.be", "www.youtube.com", "www.youtu.be"])
+    }
+
+    @Test
+    func filterVariantsNeverPushPastCapOrDropUserSites() {
+        let full = domains(49) // bare example-N.com style domains
+        let result = DomainListEditor.filterDomains(for: full)
+        #expect(result.count == 50)
+        #expect(Array(result.prefix(49)) == full)
+        #expect(DomainListEditor.filterDomains(for: domains(80)).count == 50)
     }
 
     @Test

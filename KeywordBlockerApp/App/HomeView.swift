@@ -293,7 +293,7 @@ struct HomeView: View {
 
     private var tipsSection: some View {
         Section {
-            Text("**Strongest lock:** Settings → Screen Time → Lock Screen Time Settings. Let a **friend** pick that code.")
+            Text("**Strongest step:** ask a friend to set Settings → Screen Time → Lock Screen Time Settings passcode. Then you can't remove WebLock's access.")
                 .font(.body)
             Text("While blocking is on, no app can be deleted.")
                 .font(.body)
