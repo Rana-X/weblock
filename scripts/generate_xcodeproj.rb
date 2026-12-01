@@ -23,6 +23,21 @@ MARKETING_VERSION = "1.1.0"
 BUILD_NUMBER = "2"
 EXTENSION_TARGET_DEVICE_FAMILY = "1,2"
 
+# --- Variants (one codebase, compile-time switch) ---
+# `SCREEN_TIME` Swift condition = FamilyControls / ManagedSettings build.
+# Release            = Safari-only (ships now; no Family Controls entitlement, no FamilyControls import).
+# Release-ScreenTime = full Screen Time build (ship after Apple approves Family Controls Distribution).
+# Debug              = Screen Time (Simulator / dev device). Safari-only Debug: add
+#                      SWIFT_ACTIVE_COMPILATION_CONDITIONS=DEBUG on the xcodebuild command line.
+SCREEN_TIME_CONFIG = "Release-ScreenTime"
+APP_ENTITLEMENTS_SCREEN_TIME = "KeywordBlockerApp/KeywordBlockerApp.entitlements"
+APP_ENTITLEMENTS_SAFARI = "KeywordBlockerApp/KeywordBlockerApp-Safari.entitlements"
+VARIANT_SETTINGS = {
+    "Debug" => { conditions: "DEBUG SCREEN_TIME", entitlements: APP_ENTITLEMENTS_SCREEN_TIME },
+    "Release" => { conditions: "", entitlements: APP_ENTITLEMENTS_SAFARI },
+    SCREEN_TIME_CONFIG => { conditions: "SCREEN_TIME", entitlements: APP_ENTITLEMENTS_SCREEN_TIME },
+}.freeze
+
 def ensure_group(parent, name)
     parent.children.find { |child| child.isa == "PBXGroup" && child.path == name } ||
         parent.new_group(name, name)
@@ -70,6 +85,8 @@ def configure_project(project)
         settings["SUPPORTED_PLATFORMS"] = "iphoneos iphonesimulator"
         settings["SWIFT_VERSION"] = "5.0"
         settings["TARGETED_DEVICE_FAMILY"] = "1"
+        variant = VARIANT_SETTINGS.fetch(config.name)
+        settings["SWIFT_ACTIVE_COMPILATION_CONDITIONS"] = variant[:conditions]
     end
 end
 
@@ -100,9 +117,15 @@ def configure_target(
         settings["SUPPORTED_PLATFORMS"] = "iphoneos iphonesimulator"
         settings["SWIFT_VERSION"] = "5.0"
         settings["TARGETED_DEVICE_FAMILY"] = targeted_device_family
+        settings["SWIFT_ACTIVE_COMPILATION_CONDITIONS"] = VARIANT_SETTINGS.fetch(config.name)[:conditions]
 
         if entitlements
             settings["CODE_SIGN_ENTITLEMENTS"] = entitlements
+        end
+
+        # App target: entitlements follow the variant (Safari-only Release has no Family Controls).
+        if app_target
+            settings["CODE_SIGN_ENTITLEMENTS"] = VARIANT_SETTINGS.fetch(config.name)[:entitlements]
         end
 
         if extension_target
@@ -130,6 +153,7 @@ def configure_test_target(target)
         settings["SWIFT_VERSION"] = "5.0"
         settings["TARGETED_DEVICE_FAMILY"] = "1"
         settings["TEST_HOST"] = "$(BUILT_PRODUCTS_DIR)/#{APP_TARGET_NAME}.app/#{APP_TARGET_NAME}"
+        settings["SWIFT_ACTIVE_COMPILATION_CONDITIONS"] = VARIANT_SETTINGS.fetch(config.name)[:conditions]
     end
 end
 
@@ -149,8 +173,23 @@ def remove_default_frameworks(project, target)
     target.frameworks_build_phase.files.each(&:remove_from_project)
 end
 
+def save_scheme(project, name, app_target, test_target, archive_configuration)
+    scheme = Xcodeproj::XCScheme.new
+    scheme.add_build_target(app_target)
+    scheme.set_launch_target(app_target)
+    scheme.add_test_target(test_target)
+    scheme.launch_action.build_configuration = "Debug"
+    scheme.test_action.build_configuration = "Debug"
+    scheme.analyze_action.build_configuration = "Debug"
+    scheme.profile_action.build_configuration = archive_configuration
+    scheme.archive_action.build_configuration = archive_configuration
+    scheme.save_as(project.path, name, true)
+end
+
 FileUtils.rm_rf(PROJECT_PATH)
 project = Xcodeproj::Project.new(PROJECT_PATH)
+# Must exist before targets are created so every target gets it too.
+project.add_build_configuration(SCREEN_TIME_CONFIG, :release)
 configure_project(project)
 
 shared_sources = [
@@ -164,6 +203,7 @@ shared_sources = [
     "KeywordBlockerShared/DomainListEditor.swift",
     "KeywordBlockerShared/LockState.swift",
     "KeywordBlockerShared/TapUnlock.swift",
+    "KeywordBlockerShared/SafariBlockerStatus.swift",
 ]
 
 app_sources = [
@@ -177,6 +217,7 @@ app_sources = [
     "KeywordBlockerApp/App/TapUnlockView.swift",
     "KeywordBlockerApp/App/SettingsView.swift",
     "KeywordBlockerApp/App/Theme.swift",
+    "KeywordBlockerApp/App/AppVariant.swift",
 ]
 
 extension_sources = [
@@ -189,11 +230,13 @@ test_sources = [
     "KeywordBlockerCoreTests/LockStateTests.swift",
     "KeywordBlockerCoreTests/TapUnlockTests.swift",
     "KeywordBlockerCoreTests/ContentBlockerJSONTests.swift",
+    "KeywordBlockerCoreTests/SafariBlockerStatusTests.swift",
 ]
 
 support_files = [
     "KeywordBlockerApp/Info.plist",
     "KeywordBlockerApp/KeywordBlockerApp.entitlements",
+    "KeywordBlockerApp/KeywordBlockerApp-Safari.entitlements",
     "KeywordBlockerApp/Assets.xcassets",
     "KeywordBlockerExtension/Info.plist",
     "KeywordBlockerExtension/KeywordBlockerExtension.entitlements",
@@ -253,5 +296,10 @@ enable_capabilities(project, app_target, family_controls: true)
 enable_capabilities(project, extension_target)
 
 project.save
+
+# Shared schemes. Archive of the default scheme = Safari-only Release.
+# After Family Controls (Distribution) approval: archive "KeywordBlockerApp-ScreenTime".
+save_scheme(project, APP_TARGET_NAME, app_target, test_target, "Release")
+save_scheme(project, "#{APP_TARGET_NAME}-ScreenTime", app_target, test_target, SCREEN_TIME_CONFIG)
 
 puts "Generated #{PROJECT_NAME}.xcodeproj"

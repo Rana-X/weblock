@@ -1,12 +1,16 @@
 import Combine
+#if SCREEN_TIME
 import FamilyControls
+#endif
 import SwiftUI
 
 struct HomeView: View {
     @ObservedObject var viewModel: BlockerViewModel
 
+    #if SCREEN_TIME
     @State private var isPickerPresented = false
     @State private var draftSelection = FamilyActivitySelection()
+    #endif
     @State private var isTapUnlockPresented = false
     @State private var isTurnOffConfirmPresented = false
     @State private var isSettingsPresented = false
@@ -22,7 +26,9 @@ struct HomeView: View {
                 statusHero.riseIn()
                 lockSection.riseIn(delay: 0.04)
                 sitesSection.riseIn(delay: 0.08)
+                #if SCREEN_TIME
                 appsSection
+                #endif
                 wordsSection
             }
             .padding(.horizontal, Theme.margin)
@@ -44,6 +50,7 @@ struct HomeView: View {
                 .animation(Theme.spring, value: viewModel.message)
         }
         .onReceive(ticker) { _ in viewModel.tick() }
+        #if SCREEN_TIME
         .familyActivityPicker(
             headerText: "Adding is free. Removing needs an unlock.",
             isPresented: $isPickerPresented,
@@ -56,6 +63,7 @@ struct HomeView: View {
                 }
             }
         }
+        #endif
         .fullScreenCover(isPresented: $isTapUnlockPresented) {
             TapUnlockView(viewModel: viewModel)
         }
@@ -66,13 +74,11 @@ struct HomeView: View {
             Button("Turn off") { viewModel.setBlockingEnabled(false) }
             Button("Keep it on", role: .cancel) {}
         } message: {
-            Text("YouTube opens again everywhere.")
+            Text(AppVariant.hasScreenTime ? "YouTube opens again everywhere." : "YouTube opens again in Safari.")
         }
     }
 
-    private var isProtected: Bool {
-        viewModel.isBlockingEnabled && viewModel.isScreenTimeAuthorized
-    }
+    private var isProtected: Bool { viewModel.isProtected }
 
     // MARK: Top bar
 
@@ -121,6 +127,7 @@ struct HomeView: View {
 
             chips
 
+            #if SCREEN_TIME
             if !viewModel.isScreenTimeAuthorized {
                 Button("Turn on Screen Time") {
                     Task { _ = await viewModel.requestScreenTimeAccess() }
@@ -138,16 +145,43 @@ struct HomeView: View {
                 Button("Turn blocking on") { viewModel.setBlockingEnabled(true) }
                     .buttonStyle(viewModel.isScreenTimeAuthorized ? AnyButtonStyle(.primary) : AnyButtonStyle(.secondary))
             }
+            #else
+            if viewModel.isBlockingEnabled && !viewModel.safariStatus.isOn {
+                Text(AppVariant.safariSettingsPath)
+                    .textRole(.label)
+                    .foregroundStyle(Theme.muted)
+                    .wraps()
+                Button("Check again") {
+                    Task { await viewModel.refreshExtensionState() }
+                }
+                .buttonStyle(.primary)
+                .accessibilityHint("Checks if WebLock is on in Safari.")
+            }
+
+            if !viewModel.isBlockingEnabled {
+                Button("Turn blocking on") { viewModel.setBlockingEnabled(true) }
+                    .buttonStyle(.primary)
+            }
+
+            Text("Chrome and app blocking come soon.")
+                .textRole(.label)
+                .foregroundStyle(Theme.muted)
+                .wraps()
+            #endif
         }
         .card(padding: 24, raised: true)
     }
 
     private var chips: some View {
         FlowChips {
+            #if SCREEN_TIME
             Chip(text: "\(viewModel.blockedDomains.count) sites · all browsers")
             if viewModel.blockedAppCount > 0 {
                 Chip(text: viewModel.blockedAppCount == 1 ? "1 app" : "\(viewModel.blockedAppCount) apps")
             }
+            #else
+            Chip(text: "\(viewModel.blockedDomains.count) sites · Safari")
+            #endif
             if viewModel.isUnlocked {
                 Chip(
                     text: "Open · \(DurationText.short(viewModel.unlockRemaining))",
@@ -241,7 +275,7 @@ struct HomeView: View {
             ) { viewModel.addDomain() }
 
             if viewModel.isAtDomainCap {
-                note("Full. iOS allows \(AppConfiguration.maxBlockedDomains) sites.")
+                note(viewModel.domainCapText)
             }
 
             if !viewModel.blockedDomains.isEmpty {
@@ -260,12 +294,13 @@ struct HomeView: View {
                 }
             }
 
-            note("Blocked in every browser.")
+            note(AppVariant.hasScreenTime ? "Blocked in every browser." : "Blocked in Safari.")
         }
     }
 
     // MARK: Apps
 
+    #if SCREEN_TIME
     private var appsSection: some View {
         VStack(alignment: .leading, spacing: 16) {
             SectionHeader(
@@ -314,6 +349,7 @@ struct HomeView: View {
             note("Picked apps get a lock screen.")
         }
     }
+    #endif
 
     // MARK: Words
 

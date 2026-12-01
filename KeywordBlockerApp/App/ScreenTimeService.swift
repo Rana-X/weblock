@@ -1,3 +1,5 @@
+// Screen Time build only (`SCREEN_TIME`). The Safari-only Release never imports FamilyControls.
+#if SCREEN_TIME
 import FamilyControls
 import Foundation
 import ManagedSettings
@@ -138,3 +140,4 @@ enum AppSelectionCodec {
             || !new.categoryTokens.isSuperset(of: old.categoryTokens)
     }
 }
+#endif

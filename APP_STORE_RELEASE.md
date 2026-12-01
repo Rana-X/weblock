@@ -10,12 +10,24 @@ Ships as an **update** to the live app **WebLock Focus Blocker** (id6762103160).
 | App Group | `group.com.ranax.weblock.shared` |
 | Version / build | 1.1.0 / 2 (live is 1.0.1) |
 
+## Which build? (read first)
+
+| Now (no Family Controls approval yet) | After Apple approves Family Controls (Distribution) |
+|---|---|
+| Scheme **KeywordBlockerApp** → Archive (config **Release**) | Scheme **KeywordBlockerApp-ScreenTime** → Archive (config **Release-ScreenTime**) |
+| Safari-only. No Family Controls entitlement. | Full Screen Time: every browser + app shields. |
+| 1.1.0 build 2 | Bump build (e.g. 1.2.0 / 3) in `scripts/generate_xcodeproj.rb`, regenerate |
+| Use "Safari-only" What's New + review notes below | Use the Screen Time What's New + review notes below |
+
+- Safari-only: skip §0 (entitlement) — not needed.
+- Check before upload: `codesign -d --entitlements :- <KeywordBlockerApp.app>` → **no** `family-controls`.
+
 ## Check team first (must do)
 - App Store Connect → **Users and Access** / app → confirm the live app is under team **PN9G8W86X6** (Rana K).
 - **If it's under another team:** the update must be built under **that** team. Change `DEVELOPMENT_TEAM` in `scripts/generate_xcodeproj.rb`, regenerate, and request Family Controls from that team's Account Holder.
 - Also check the live app's existing App Group (developer.apple.com → Identifiers). If 1.0.1 used a different group, old saved settings won't carry over (the app re-seeds the YouTube list, so it's fine — just know it).
 
-## 0. Get approval first
+## 0. Get approval first (Screen Time build only)
 - Submit ENTITLEMENT_REQUEST.md. Wait for Apple's email (days to weeks).
 - Without it, upload fails with a Family Controls entitlement error.
 
@@ -51,7 +63,25 @@ Ships as an **update** to the live app **WebLock Focus Blocker** (id6762103160).
 - Reason: blocked sites and app tokens stay on device. No server, no analytics, no tracking.
 - Screen Time data: the app **does not read** activity data. It only *sets* restrictions.
 
-## Review notes (paste)
+## Safari-only 1.1.0 — Review notes (paste)
+
+> WebLock helps people stop compulsive YouTube use in Safari. It is a Safari content blocker; there is no account, no server, and no data leaves the device.
+>
+> How to test:
+> 1. Launch. Follow the screen: Settings → Apps → Safari → Extensions → WebLock → turn on Allow Extension. Return to the app (status shows "Safari: On"), tap **Block now**, then **Done**.
+> 2. Open Safari → youtube.com is blocked.
+> 3. Removing a site needs an unlock: tap **Tap 1000 times** and tap the moving button 1000 times (at least 250 ms apart), or tap **Wait 24 hours**. This friction is the core feature.
+> 4. Faster undo for review: turn off Allow Extension in Settings.
+
+## Safari-only 1.1.0 — What's New (paste)
+
+> **A calmer WebLock.**
+> • New design. Big text, one thing per screen.
+> • YouTube and its mirrors blocked in Safari out of the box.
+> • To remove a site: tap 1000 times, or wait 24 hours. The urge passes first.
+> • Chrome and app blocking come soon.
+
+## Screen Time build — Review notes (paste)
 
 > This app helps people stop compulsive YouTube use. It uses the Family Controls entitlement with **individual** authorization (the user authorizes themselves, no parent/child setup).
 >
@@ -64,7 +94,7 @@ Ships as an **update** to the live app **WebLock Focus Blocker** (id6762103160).
 >
 > While blocking is on we set `denyAppRemoval` so the user can't impulsively delete the app; the onboarding explains this and turning blocking off removes it. All data is stored on-device only. No account, no network calls.
 
-## What's New (paste)
+## Screen Time build — What's New (paste)
 
 > **YouTube, blocked. For real.**
 > • Blocks sites in **every browser** — Safari, Chrome, all of them.

@@ -1,6 +1,8 @@
 import Combine
 import CoreGraphics
+#if SCREEN_TIME
 import FamilyControls
+#endif
 import Foundation
 
 @MainActor
@@ -9,7 +11,9 @@ final class BlockerViewModel: ObservableObject {
     @Published private(set) var isBlockingEnabled: Bool
     @Published private(set) var blockedDomains: [String]
     @Published private(set) var blockedKeywords: [String]
+    #if SCREEN_TIME
     @Published private(set) var appSelection: FamilyActivitySelection
+    #endif
 
     // Lock
     @Published private(set) var lockState: LockState
@@ -17,10 +21,12 @@ final class BlockerViewModel: ObservableObject {
     @Published private(set) var tapUnlock: TapUnlock
     @Published private(set) var now = Date()
 
+    #if SCREEN_TIME
     // Screen Time
     @Published private(set) var isScreenTimeAuthorized = false
     @Published private(set) var screenTimeStatusText = ""
     @Published private(set) var screenTimeError: String?
+    #endif
 
     // Onboarding
     @Published private(set) var isOnboardingComplete: Bool
@@ -37,12 +43,14 @@ final class BlockerViewModel: ObservableObject {
     @Published private(set) var lastReloadErrorMessage: String?
 
     private let storageService: StorageService
+    #if SCREEN_TIME
     private let screenTime: ScreenTimeService
+    #endif
     private let reloadAction: () async throws -> Void
     private let stateLookupAction: () async throws -> Bool
     private var scheduledReloadTask: Task<Void, Never>?
 
-    #if DEBUG
+    #if DEBUG && SCREEN_TIME
     /// DEBUG only: fake "Screen Time approved" so screens can be shot in the Simulator.
     private var isDemo = false
     #endif
@@ -50,7 +58,6 @@ final class BlockerViewModel: ObservableObject {
     init(
         storageService: StorageService = StorageService(),
         tapUnlock: TapUnlock = TapUnlock(),
-        screenTime: ScreenTimeService? = nil,
         reloadAction: @escaping () async throws -> Void = {
             try await BlockerReloadService.reloadContentBlocker()
         },
@@ -60,7 +67,9 @@ final class BlockerViewModel: ObservableObject {
     ) {
         self.storageService = storageService
         self.tapUnlock = tapUnlock
-        self.screenTime = screenTime ?? ScreenTimeService()
+        #if SCREEN_TIME
+        self.screenTime = ScreenTimeService()
+        #endif
         self.reloadAction = reloadAction
         self.stateLookupAction = stateLookupAction
 
@@ -68,11 +77,15 @@ final class BlockerViewModel: ObservableObject {
         isBlockingEnabled = settings.isBlockingEnabled
         blockedDomains = DomainListEditor.clamped(settings.blockedDomains)
         blockedKeywords = settings.blockedKeywords
+        #if SCREEN_TIME
         appSelection = AppSelectionCodec.decode(storageService.loadAppSelectionData())
+        #endif
         lockState = storageService.loadLockState().pruned(at: Date())
         isOnboardingComplete = storageService.isOnboardingComplete
         extensionIsEnabled = storageService.loadReloadMetadata().lastKnownExtensionEnabled
+        #if SCREEN_TIME
         refreshScreenTimeStatus()
+        #endif
     }
 
     // MARK: - Derived
@@ -90,8 +103,20 @@ final class BlockerViewModel: ObservableObject {
         "\(blockedDomains.count) of \(AppConfiguration.maxBlockedDomains) · \(DomainListEditor.slotsLeft(blockedDomains)) left"
     }
     var isAtDomainCap: Bool { blockedDomains.count >= AppConfiguration.maxBlockedDomains }
+    var domainCapText: String {
+        #if SCREEN_TIME
+        return "Full. iOS allows \(AppConfiguration.maxBlockedDomains) sites."
+        #else
+        return "Full. Up to \(AppConfiguration.maxBlockedDomains) sites."
+        #endif
+    }
+
+    #if SCREEN_TIME
     var blockedAppCount: Int { appSelection.applicationTokens.count + appSelection.categoryTokens.count }
     var isSimulator: Bool { ScreenTimeService.isSimulator }
+
+    /// Blocking is on and actually enforced.
+    var isProtected: Bool { isBlockingEnabled && isScreenTimeAuthorized }
 
     var statusTitle: String {
         if !isBlockingEnabled { return "Paused" }
@@ -114,6 +139,17 @@ final class BlockerViewModel: ObservableObject {
         if !isScreenTimeAuthorized { return "exclamationmark.triangle.fill" }
         return "lock.shield.fill"
     }
+    #else
+    // Safari-only build: status comes from the Safari content blocker switch.
+    private var safariHomeCopy: SafariBlockerStatus.HomeCopy {
+        safariStatus.homeCopy(isBlockingEnabled: isBlockingEnabled)
+    }
+
+    /// Blocking is on and the Safari switch is on.
+    var isProtected: Bool { safariHomeCopy.isProtected }
+    var statusTitle: String { safariHomeCopy.title }
+    var statusDetail: String { safariHomeCopy.detail }
+    #endif
 
     // MARK: - Lifecycle
 
@@ -125,8 +161,10 @@ final class BlockerViewModel: ObservableObject {
         isBlockingEnabled = settings.isBlockingEnabled
         blockedDomains = DomainListEditor.clamped(settings.blockedDomains)
         blockedKeywords = settings.blockedKeywords
+        #if SCREEN_TIME
         appSelection = AppSelectionCodec.decode(storageService.loadAppSelectionData())
         refreshScreenTimeStatus()
+        #endif
         applyScreenTime()
         await performReload()
     }
@@ -155,6 +193,7 @@ final class BlockerViewModel: ObservableObject {
 
     // MARK: - Screen Time
 
+    #if SCREEN_TIME
     func requestScreenTimeAccess() async -> Bool {
         screenTimeError = nil
         do {
@@ -178,7 +217,12 @@ final class BlockerViewModel: ObservableObject {
         #endif
     }
 
+    #endif
+
+    /// Pushes the block to Screen Time. No-op in the Safari-only build
+    /// (Safari reads the saved list through the content blocker instead).
     private func applyScreenTime() {
+        #if SCREEN_TIME
         #if DEBUG
         if isDemo { return } // Demo data never touches real Screen Time.
         #endif
@@ -188,10 +232,12 @@ final class BlockerViewModel: ObservableObject {
             selection: appSelection,
             isEnabled: isBlockingEnabled && isOnboardingComplete
         )
+        #endif
     }
 
     // MARK: - Apps (picker)
 
+    #if SCREEN_TIME
     /// Adding apps is free. Removing apps needs an unlock.
     @discardableResult
     func updateAppSelection(_ newSelection: FamilyActivitySelection) -> Bool {
@@ -210,6 +256,7 @@ final class BlockerViewModel: ObservableObject {
         if removes { useUpTapWindow() }
         return true
     }
+    #endif
 
     // MARK: - Sites
 
@@ -220,8 +267,8 @@ final class BlockerViewModel: ObservableObject {
         case .duplicate(let domain):
             message = "\(domain) is already blocked."
             newDomain = ""
-        case .limitReached(let max):
-            message = "Full. iOS allows \(max) sites."
+        case .limitReached:
+            message = domainCapText
         case .added(let domain, let list):
             blockedDomains = list
             newDomain = ""
@@ -358,20 +405,21 @@ final class BlockerViewModel: ObservableObject {
         isOnboardingComplete = true
         persist()
         await refreshAll()
+        #if SCREEN_TIME
         message = isScreenTimeAuthorized
             ? "You're set. YouTube is blocked."
             : "Saved. Turn on Screen Time next."
+        #else
+        message = safariStatus.isOn
+            ? "You're set. YouTube is blocked in Safari."
+            : "Saved. Turn on WebLock in Safari next."
+        #endif
     }
 
     // MARK: - Safari extension
 
-    var safariStatusText: String {
-        switch extensionIsEnabled {
-        case .some(true): return "On"
-        case .some(false): return "Off"
-        case .none: return "Not sure"
-        }
-    }
+    var safariStatus: SafariBlockerStatus { SafariBlockerStatus(isEnabled: extensionIsEnabled) }
+    var safariStatusText: String { safariStatus.label }
 
     func refreshExtensionState() async {
         do {
@@ -439,7 +487,7 @@ final class BlockerViewModel: ObservableObject {
 /// Launch arguments for Simulator screenshots. Screen Time auth does not work there.
 ///  -demoHome        home screen with sample data
 ///  -demoTap         tap-to-unlock screen at 412 taps
-///  -demoOnboarding  fresh onboarding, step 1
+///  -demoOnboarding  fresh onboarding, step 1 (Safari-only build: Safari switch shows Off)
 enum DemoMode: String {
     case home = "-demoHome"
     case tap = "-demoTap"
@@ -482,14 +530,17 @@ extension BlockerViewModel {
             }
         }
 
+        let safariOn = mode != .onboarding
         let model = BlockerViewModel(
             storageService: storage,
             tapUnlock: tapUnlock,
             reloadAction: {},
-            stateLookupAction: { true }
+            stateLookupAction: { safariOn }
         )
+        #if SCREEN_TIME
         model.isDemo = mode != .onboarding
         model.refreshScreenTimeStatus()
+        #endif
         return model
     }
 }

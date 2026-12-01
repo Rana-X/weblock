@@ -26,25 +26,30 @@ struct SettingsView: View {
                 VStack(alignment: .leading, spacing: 12) {
                     SectionHeader(title: "Status")
                     VStack(spacing: 0) {
+                        #if SCREEN_TIME
                         row("Screen Time", viewModel.screenTimeStatusText)
                         Hairline()
                         row("Safari layer", viewModel.safariStatusText)
+                        #else
+                        row("Safari", viewModel.safariStatusText)
+                        #endif
                     }
                     .padding(.horizontal, Theme.cardPadding)
                     .background(Theme.surface, in: RoundedRectangle(cornerRadius: Theme.cardRadius, style: .continuous))
 
                     if viewModel.extensionIsEnabled != true {
-                        Text("To turn on the Safari layer:")
+                        Text(AppVariant.hasScreenTime ? "To turn on the Safari layer:" : "To turn on WebLock in Safari:")
                             .textRole(.body)
                             .foregroundStyle(Theme.ink)
                             .wraps()
-                        Text("Settings → Apps → Safari → Extensions → WebLock")
+                        Text(AppVariant.safariSettingsPath)
                             .textRole(.label)
                             .foregroundStyle(Theme.muted)
                             .wraps()
                     }
                 }
 
+                #if SCREEN_TIME
                 VStack(alignment: .leading, spacing: 12) {
                     SectionHeader(title: "Make it stick")
                     VStack(alignment: .leading, spacing: 12) {
@@ -67,6 +72,15 @@ struct SettingsView: View {
                         .foregroundStyle(Theme.muted)
                         .wraps()
                 }
+                #else
+                VStack(alignment: .leading, spacing: 12) {
+                    SectionHeader(title: "Coming soon")
+                    Text("Chrome and app blocking come soon.")
+                        .textRole(.body)
+                        .foregroundStyle(Theme.muted)
+                        .wraps()
+                }
+                #endif
 
                 VStack(alignment: .leading, spacing: 8) {
                     SectionHeader(title: "About")

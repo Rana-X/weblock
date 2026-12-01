@@ -1,5 +1,25 @@
 # Rebuild notes — Screen Time blocker
 
+## Two variants, one codebase (added 2026-12-01)
+
+| Config | Swift condition | Entitlements | Ships |
+|---|---|---|---|
+| **Release** (default, scheme `KeywordBlockerApp`) | none | `KeywordBlockerApp-Safari.entitlements` (App Group only) | **Now** — Safari-only |
+| **Release-ScreenTime** (scheme `KeywordBlockerApp-ScreenTime`) | `SCREEN_TIME` | `KeywordBlockerApp.entitlements` (+ Family Controls) | After Apple approves Family Controls (Distribution) |
+| Debug | `DEBUG SCREEN_TIME` | Family Controls | Dev / Simulator |
+
+- All FamilyControls / ManagedSettings code is behind `#if SCREEN_TIME` (`ScreenTimeService`, picker, shields, `denyAppRemoval`, Screen Time onboarding, Apps section). Safari-only binary does not link either framework.
+- Switch lives in `scripts/generate_xcodeproj.rb` (`VARIANT_SETTINGS`); `AppVariant.hasScreenTime` in Swift.
+- **Safari-only behavior:** content blocker from the same list (21 defaults + user sites, same 50 cap), 1000 taps / 24h unlock unchanged.
+  - Onboarding: 1 step "Turn on WebLock in Safari" → tip. Live chip "Safari: On/Off" (`SFContentBlockerManager.getStateOfContentBlocker`), re-checked on every foreground + "Check again".
+  - Path (Apple iPhone User Guide, iOS 27): **Settings → Apps → Safari → Extensions → WebLock → Allow Extension**. iOS 17: Settings → Safari → Extensions → …
+  - Home: "Protected in Safari" / "Turn on in Safari". Chip "21 sites · Safari". Line: "Chrome and app blocking come soon." Never says "all browsers" / "everywhere".
+  - Status mapping is pure + tested: `KeywordBlockerShared/SafariBlockerStatus.swift`.
+- **Ship Safari-only now:** Product → Archive with scheme **KeywordBlockerApp** (Release). See APP_STORE_RELEASE.md.
+- **Switch after approval:** archive scheme **KeywordBlockerApp-ScreenTime**, bump `BUILD_NUMBER` (and version, e.g. 1.2.0) in the generator, regenerate.
+- Safari-only Debug (screenshots/tests): add `SWIFT_ACTIVE_COMPILATION_CONDITIONS=DEBUG` to `xcodebuild`.
+- Screenshots: `brand/screens/ios-safari-onboarding.png`, `ios-safari-home.png`.
+
 ## Bundle IDs (update to live app)
 - Live app: **WebLock Focus Blocker** v1.0.1, id6762103160, bundle **`com.ranax.weblock.BlockerExtension`** (found via iTunes search; `com.ranax.KeywordBlockerApp` returned 0 results).
 - This build uses the live ID, so it ships as an **update**. Version 1.1.0 > 1.0.1, build 2.
@@ -74,7 +94,7 @@
 | Non-WebKit browsers (EU alt engines) | Unknown | Screen Time filter should still apply; verify on device. |
 
 ## Tests
-- 50 tests / 6 suites (Swift Testing): normalization, 50-cap, tap unlock (count, 250 ms floor, 10 s reset, background reset, window at 1000, 2-min expiry, one action, button bounds), www. filter variants, cooldown, content-blocker JSON + regex.
+- 57 tests / 7 suites (Swift Testing). Green in Debug (Screen Time), Debug Safari-only, and `swift test`. New: Safari blocker status mapping: normalization, 50-cap, tap unlock (count, 250 ms floor, 10 s reset, background reset, window at 1000, 2-min expiry, one action, button bounds), www. filter variants, cooldown, content-blocker JSON + regex.
 - Run: `swift test` (macOS) or `xcodebuild test -scheme KeywordBlockerApp -destination 'platform=iOS Simulator,name=iPhone 17'`.
 
 ## Regenerate project
