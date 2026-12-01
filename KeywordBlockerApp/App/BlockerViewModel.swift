@@ -42,6 +42,11 @@ final class BlockerViewModel: ObservableObject {
     private let stateLookupAction: () async throws -> Bool
     private var scheduledReloadTask: Task<Void, Never>?
 
+    #if DEBUG
+    /// DEBUG only: fake "Screen Time approved" so screens can be shot in the Simulator.
+    private var isDemo = false
+    #endif
+
     init(
         storageService: StorageService = StorageService(),
         tapUnlock: TapUnlock = TapUnlock(),
@@ -89,9 +94,9 @@ final class BlockerViewModel: ObservableObject {
     var isSimulator: Bool { ScreenTimeService.isSimulator }
 
     var statusTitle: String {
-        if !isBlockingEnabled { return "Blocking is OFF" }
-        if !isScreenTimeAuthorized { return "Turn on Screen Time" }
-        return "Blocked"
+        if !isBlockingEnabled { return "Paused" }
+        if !isScreenTimeAuthorized { return "Almost there" }
+        return "Protected"
     }
 
     var statusDetail: String {
@@ -99,9 +104,9 @@ final class BlockerViewModel: ObservableObject {
         if !isScreenTimeAuthorized {
             return isSimulator
                 ? ScreenTimeService.simulatorMessage
-                : "Only Safari is blocked. Tap below to block every browser."
+                : "Only Safari is blocked for now."
         }
-        return "Every browser and your picked apps."
+        return "YouTube is blocked everywhere."
     }
 
     var statusIcon: String {
@@ -165,9 +170,18 @@ final class BlockerViewModel: ObservableObject {
     private func refreshScreenTimeStatus() {
         isScreenTimeAuthorized = screenTime.isAuthorized
         screenTimeStatusText = isSimulator ? "Simulator: not available" : screenTime.statusText
+        #if DEBUG
+        if isDemo {
+            isScreenTimeAuthorized = true
+            screenTimeStatusText = "On"
+        }
+        #endif
     }
 
     private func applyScreenTime() {
+        #if DEBUG
+        if isDemo { return } // Demo data never touches real Screen Time.
+        #endif
         // Nothing is enforced until onboarding finishes (so a half-set-up app can't lock the phone).
         screenTime.apply(
             domains: blockedDomains,
@@ -207,7 +221,7 @@ final class BlockerViewModel: ObservableObject {
             message = "\(domain) is already blocked."
             newDomain = ""
         case .limitReached(let max):
-            message = "Limit is \(max) sites. iOS allows no more."
+            message = "Full. iOS allows \(max) sites."
         case .added(let domain, let list):
             blockedDomains = list
             newDomain = ""
@@ -220,7 +234,7 @@ final class BlockerViewModel: ObservableObject {
         tick()
         switch DomainListEditor.remove(domain, from: blockedDomains, isUnlocked: isUnlocked) {
         case .locked:
-            message = "Locked. Unlock first to remove a site."
+            message = "Unlock first to remove a site."
         case .notFound:
             break
         case .removed(let list):
@@ -250,7 +264,7 @@ final class BlockerViewModel: ObservableObject {
     func removeKeyword(_ keyword: String) {
         tick()
         guard isUnlocked else {
-            message = "Locked. Unlock first to remove a word."
+            message = "Unlock first to remove a word."
             return
         }
         blockedKeywords.removeAll { $0 == keyword }
@@ -265,11 +279,11 @@ final class BlockerViewModel: ObservableObject {
     func setBlockingEnabled(_ enabled: Bool) {
         tick()
         if !enabled && !isUnlocked {
-            message = "Locked. Unlock first to turn off."
+            message = "Unlock first to turn it off."
             return
         }
         isBlockingEnabled = enabled
-        message = enabled ? "Blocking is ON." : "Blocking is OFF."
+        message = enabled ? "Blocking is on." : "Blocking is off."
         persist()
         if !enabled { useUpTapWindow() }
     }
@@ -301,7 +315,7 @@ final class BlockerViewModel: ObservableObject {
     func requestCooldown() {
         tick()
         setLockState(lockState.requestingCooldown(at: now))
-        message = "OK. Come back in 24 hours."
+        message = "Okay. Come back in 24 hours."
     }
 
     func cancelCooldown() {
@@ -346,7 +360,7 @@ final class BlockerViewModel: ObservableObject {
         await refreshAll()
         message = isScreenTimeAuthorized
             ? "You're set. YouTube is blocked."
-            : "Saved. Turn on Screen Time to block every browser."
+            : "Saved. Turn on Screen Time next."
     }
 
     // MARK: - Safari extension
@@ -355,7 +369,7 @@ final class BlockerViewModel: ObservableObject {
         switch extensionIsEnabled {
         case .some(true): return "On"
         case .some(false): return "Off"
-        case .none: return "Unknown"
+        case .none: return "Not sure"
         }
     }
 
@@ -418,6 +432,68 @@ final class BlockerViewModel: ObservableObject {
         try? storageService.saveReloadMetadata(metadata)
     }
 }
+
+// MARK: - DEBUG demo (compiled out of Release)
+
+#if DEBUG
+/// Launch arguments for Simulator screenshots. Screen Time auth does not work there.
+///  -demoHome        home screen with sample data
+///  -demoTap         tap-to-unlock screen at 412 taps
+///  -demoOnboarding  fresh onboarding, step 1
+enum DemoMode: String {
+    case home = "-demoHome"
+    case tap = "-demoTap"
+    case onboarding = "-demoOnboarding"
+
+    static let current: DemoMode? = ProcessInfo.processInfo.arguments.lazy.compactMap(DemoMode.init(rawValue:)).first
+}
+
+/// Frozen clock for the demo tap screen.
+private final class DemoClock {
+    var now = Date()
+}
+
+extension BlockerViewModel {
+    static func makeForLaunch() -> BlockerViewModel {
+        guard let mode = DemoMode.current else { return BlockerViewModel() }
+        return demo(mode)
+    }
+
+    static func demo(_ mode: DemoMode) -> BlockerViewModel {
+        let suite = "com.ranax.weblock.demo"
+        UserDefaults().removePersistentDomain(forName: suite)
+        let storage = StorageService(suiteName: suite)
+        if mode != .onboarding {
+            try? storage.save(BlockSettings(
+                blockedDomains: AppConfiguration.defaultBlockedDomains,
+                blockedKeywords: ["shorts", "trailer"],
+                isBlockingEnabled: true
+            ))
+            storage.isOnboardingComplete = true
+        }
+
+        var tapUnlock = TapUnlock()
+        if mode == .tap {
+            let clock = DemoClock()
+            tapUnlock = TapUnlock(clock: { clock.now })
+            for _ in 0..<412 {
+                clock.now = clock.now.addingTimeInterval(0.3)
+                tapUnlock.tap()
+            }
+        }
+
+        let model = BlockerViewModel(
+            storageService: storage,
+            tapUnlock: tapUnlock,
+            reloadAction: {},
+            stateLookupAction: { true }
+        )
+        model.isDemo = mode != .onboarding
+        model.refreshScreenTimeStatus()
+        return model
+    }
+}
+#endif
 
 enum DurationText {
     /// "23h 12m", "9m 04s", "45s"

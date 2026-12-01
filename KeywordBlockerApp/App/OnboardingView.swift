@@ -1,7 +1,7 @@
 import FamilyControls
 import SwiftUI
 
-/// 2 short steps + 1 "strongest lock" tip. Big text, few words.
+/// 2 short steps + 1 "make it stick" tip. Big text, few words, one thing per screen.
 struct OnboardingView: View {
     @ObservedObject var viewModel: BlockerViewModel
 
@@ -16,31 +16,43 @@ struct OnboardingView: View {
 
     var body: some View {
         VStack(spacing: 0) {
-            if step != .strongest {
-                Text("Step \(step.rawValue + 1) of 2")
-                    .font(.headline)
-                    .foregroundStyle(.secondary)
-                    .padding(.top, 24)
-            }
+            topBar
+                .padding(.horizontal, Theme.margin)
+                .padding(.top, 12)
 
             ScrollView {
-                VStack(alignment: .leading, spacing: 24) {
+                VStack(alignment: .leading, spacing: Theme.blockGap) {
                     content
                 }
-                .padding(24)
+                .padding(.horizontal, Theme.margin)
+                .padding(.top, 32)
+                .padding(.bottom, 24)
                 .frame(maxWidth: .infinity, alignment: .leading)
+                .id(step)
+                .transition(.opacity.combined(with: .offset(y: 8)))
             }
+            .scrollBounceBehavior(.basedOnSize)
 
-            if let message = bottomMessage {
-                Text(message)
-                    .font(.body.weight(.semibold))
-                    .multilineTextAlignment(.center)
-                    .padding(.horizontal, 24)
-                    .padding(.bottom, 8)
+            VStack(spacing: 8) {
+                if let message = bottomMessage {
+                    Text(message)
+                        .textRole(.label)
+                        .foregroundStyle(Theme.muted)
+                        .multilineTextAlignment(.center)
+                        .wraps()
+                        .frame(maxWidth: .infinity)
+                }
+                actions
             }
+            .padding(.horizontal, Theme.margin)
+            .padding(.top, 12)
+            .padding(.bottom, 8)
+            .background(Theme.bg)
         }
+        .background(Theme.bg.ignoresSafeArea())
+        .animation(Theme.spring, value: step)
         .familyActivityPicker(
-            headerText: "Pick YouTube (and any other app).",
+            headerText: "Pick YouTube and any other app.",
             isPresented: $isPickerPresented,
             selection: $draftSelection
         )
@@ -54,51 +66,142 @@ struct OnboardingView: View {
         step == .screenTime ? (viewModel.screenTimeError ?? viewModel.message) : viewModel.message
     }
 
+    // MARK: Top bar
+
+    @ViewBuilder
+    private var topBar: some View {
+        HStack(spacing: 8) {
+            if step == .strongest {
+                Chip(text: "Blocking is on", systemImage: "checkmark", tint: Theme.accent)
+            } else {
+                ForEach(0..<2) { index in
+                    Capsule()
+                        .fill(index <= step.rawValue ? Theme.accent : Theme.hairline)
+                        .frame(width: index == step.rawValue ? 28 : 8, height: 8)
+                }
+                Text("Step \(step.rawValue + 1) of 2")
+                    .textRole(.label)
+                    .foregroundStyle(Theme.muted)
+                    .padding(.leading, 4)
+            }
+            Spacer()
+        }
+        .frame(minHeight: 44)
+        .accessibilityElement(children: .combine)
+    }
+
+    // MARK: Content
+
     @ViewBuilder
     private var content: some View {
         switch step {
         case .screenTime:
-            header("Allow Screen Time", icon: "hourglass")
-            bullet("This lets the app block YouTube in **every browser**.")
-            bullet("Safari, Chrome, all of them.")
-            bullet("Tap **Allow**, then **Continue** on the next screen.")
-            if viewModel.isSimulator {
-                bullet("Simulator: Screen Time may not work here. Tap **Skip** if stuck.")
+            LockGlyph(height: 112)
+                .padding(.bottom, 4)
+                .riseIn()
+            header("Allow Screen Time", lines: [
+                "It lets WebLock block every browser.",
+                "Safari, Chrome, all of them.",
+            ])
+            .riseIn(delay: 0.05)
+            stepsCard([
+                "Tap **Allow** below.",
+                "Then tap **Continue**.",
+            ])
+            .riseIn(delay: 0.1)
+
+        case .pickApps:
+            header("Pick the YouTube app", lines: [
+                "Its app gets a calm lock screen.",
+            ])
+            .riseIn()
+            stepsCard([
+                "Tap **Pick apps**.",
+                "Find **YouTube**. Tick it.",
+                "Tap **Done**.",
+            ])
+            .riseIn(delay: 0.05)
+            if viewModel.blockedAppCount > 0 {
+                Chip(
+                    text: viewModel.blockedAppCount == 1 ? "1 app picked" : "\(viewModel.blockedAppCount) apps picked",
+                    systemImage: "checkmark",
+                    tint: Theme.accent
+                )
             }
-            BigButton("Allow", systemImage: "checkmark.shield") {
+            if !viewModel.isScreenTimeAuthorized {
+                note("Needs Screen Time first. You can do this later.")
+            }
+
+        case .strongest:
+            header("You're protected. Make it stick.", lines: [
+                "One step makes it much stronger.",
+            ])
+            .riseIn()
+
+            VStack(alignment: .leading, spacing: 12) {
+                Text("Ask a friend")
+                    .textRole(.body, weight: .semibold)
+                    .foregroundStyle(Theme.ink)
+                Text("They set a Screen Time passcode.")
+                    .textRole(.body)
+                    .foregroundStyle(Theme.ink)
+                    .wraps()
+                Text("Settings → Screen Time → Lock Screen Time Settings")
+                    .textRole(.label)
+                    .foregroundStyle(Theme.muted)
+                    .wraps()
+                Text("They type the code. Not you.")
+                    .textRole(.body)
+                    .foregroundStyle(Theme.ink)
+                    .wraps()
+            }
+            .card()
+            .riseIn(delay: 0.05)
+
+            VStack(alignment: .leading, spacing: 16) {
+                fact("hand.tap", "To unlock: tap 1000 times.")
+                fact("hourglass", "Or wait 24 hours.")
+                fact("trash.slash", "While on, apps can't be deleted.")
+                fact("arrow.uturn.backward", "To delete one: unlock, turn off.")
+            }
+            .riseIn(delay: 0.1)
+        }
+    }
+
+    // MARK: Actions
+
+    @ViewBuilder
+    private var actions: some View {
+        switch step {
+        case .screenTime:
+            Button {
                 Task {
                     isWorking = true
                     let ok = await viewModel.requestScreenTimeAccess()
                     isWorking = false
                     if ok { step = .pickApps }
                 }
+            } label: {
+                Text("Allow")
             }
+            .buttonStyle(.primary)
             .disabled(isWorking)
+            .accessibilityHint("Asks iOS for Screen Time access.")
+
             if !viewModel.isScreenTimeAuthorized {
-                Button { step = .pickApps } label: {
-                    Text("Skip for now").font(.title3).frame(maxWidth: .infinity, minHeight: 44)
-                }
+                Button("Skip for now") { step = .pickApps }
+                    .buttonStyle(.quiet)
             }
 
         case .pickApps:
-            header("Pick the YouTube app", icon: "play.slash")
-            bullet("Tap **Pick apps**.")
-            bullet("Find **YouTube**. Tick it.")
-            bullet("Tap **Done**.")
-            if viewModel.blockedAppCount > 0 {
-                Label("\(viewModel.blockedAppCount) picked", systemImage: "checkmark.circle.fill")
-                    .font(.title3.bold())
-                    .foregroundStyle(.green)
-            }
-            BigButton("Pick apps", systemImage: "square.grid.2x2") {
+            Button("Pick apps") {
                 draftSelection = viewModel.appSelection
                 isPickerPresented = true
             }
+            .buttonStyle(.secondary)
             .disabled(!viewModel.isScreenTimeAuthorized)
-            if !viewModel.isScreenTimeAuthorized {
-                bullet("Needs Screen Time first. You can do this later.")
-            }
-            BigButton("Block now", systemImage: "lock.shield.fill") {
+
+            Button("Block now") {
                 Task {
                     isWorking = true
                     await viewModel.completeOnboarding()
@@ -106,37 +209,79 @@ struct OnboardingView: View {
                     step = .strongest
                 }
             }
+            .buttonStyle(.primary)
             .disabled(isWorking)
+            .accessibilityHint("Turns blocking on right away.")
 
         case .strongest:
-            header("Blocking is ON. Make it stick.", icon: "lock.fill")
-            bullet("**Strongest step:** ask a friend to set Settings → Screen Time → Lock Screen Time Settings passcode. Then you can't remove WebLock's access.")
-            bullet("Right now **you** can still turn off Screen Time access in Settings.")
-            bullet("**Your friend** types a new 4-digit code. Not you.")
-            Divider()
-            bullet("To unlock in this app: tap **Disable 1000 times**. Or wait **24 hours**.")
-            bullet("While blocking is on, **no app can be deleted**. That keeps this app safe.")
-            bullet("To delete apps: unlock, turn off, then delete.")
-            BigButton("Done", systemImage: "checkmark") {
+            Button("Done") {
                 viewModel.isShowingSetupTip = false
+            }
+            .buttonStyle(.primary)
+        }
+    }
+
+    // MARK: Pieces
+
+    private func header(_ title: String, lines: [LocalizedStringKey]) -> some View {
+        VStack(alignment: .leading, spacing: 12) {
+            Text(title)
+                .textRole(.hero)
+                .foregroundStyle(Theme.ink)
+                .wraps()
+                .accessibilityAddTraits(.isHeader)
+            ForEach(Array(lines.enumerated()), id: \.offset) { _, line in
+                Text(line)
+                    .textRole(.body)
+                    .foregroundStyle(Theme.muted)
+                    .wraps()
             }
         }
     }
 
-    private func header(_ title: String, icon: String) -> some View {
-        VStack(alignment: .leading, spacing: 12) {
-            Image(systemName: icon)
-                .font(.system(size: 48, weight: .bold))
-                .foregroundStyle(.tint)
-            Text(title)
-                .font(.largeTitle.bold())
-                .fixedSize(horizontal: false, vertical: true)
+    /// Numbered steps on a surface card, hairline between rows.
+    private func stepsCard(_ steps: [LocalizedStringKey]) -> some View {
+        VStack(alignment: .leading, spacing: 0) {
+            ForEach(Array(steps.enumerated()), id: \.offset) { index, text in
+                if index > 0 { Hairline() }
+                HStack(alignment: .firstTextBaseline, spacing: 16) {
+                    Text("\(index + 1)")
+                        .textRole(.body, weight: .semibold)
+                        .foregroundStyle(Theme.accent)
+                        .frame(minWidth: 20, alignment: .leading)
+                        .accessibilityHidden(true)
+                    Text(text)
+                        .textRole(.body)
+                        .foregroundStyle(Theme.ink)
+                        .wraps()
+                }
+                .padding(.vertical, 16)
+                .accessibilityElement(children: .combine)
+            }
         }
+        .padding(.horizontal, Theme.cardPadding)
+        .padding(.vertical, 4)
+        .frame(maxWidth: .infinity, alignment: .leading)
+        .background(Theme.surface, in: RoundedRectangle(cornerRadius: Theme.cardRadius, style: .continuous))
     }
 
-    private func bullet(_ text: LocalizedStringKey) -> some View {
+    private func fact(_ icon: String, _ text: String) -> some View {
+        HStack(alignment: .firstTextBaseline, spacing: 14) {
+            Image(systemName: icon)
+                .foregroundStyle(Theme.muted)
+                .frame(width: 24)
+                .accessibilityHidden(true)
+            Text(text)
+                .foregroundStyle(Theme.ink)
+                .wraps()
+        }
+        .textRole(.body)
+    }
+
+    private func note(_ text: String) -> some View {
         Text(text)
-            .font(.title3)
-            .fixedSize(horizontal: false, vertical: true)
+            .textRole(.label)
+            .foregroundStyle(Theme.muted)
+            .wraps()
     }
 }

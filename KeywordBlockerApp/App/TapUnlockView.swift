@@ -1,24 +1,37 @@
 import Combine
 import SwiftUI
 
-/// Full-screen "tap Disable 1000 times" unlock.
-/// The button jumps to a new random spot after every tap.
+/// Full-screen "tap 1000 times" unlock.
+/// The Tap button jumps to a new random spot after every tap.
 struct TapUnlockView: View {
     @ObservedObject var viewModel: BlockerViewModel
     @Environment(\.dismiss) private var dismiss
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
     @State private var buttonCenter: CGPoint?
 
-    private let buttonSize = CGSize(width: 200, height: 96)
+    @ScaledMetric(relativeTo: .title) private var buttonWidth: CGFloat = 168
+    @ScaledMetric(relativeTo: .title) private var buttonHeight: CGFloat = 72
+
+    private var buttonSize: CGSize { CGSize(width: buttonWidth, height: buttonHeight) }
     private let ticker = Timer.publish(every: 0.5, on: .main, in: .common).autoconnect()
 
+    private var progress: Double {
+        guard viewModel.tapTarget > 0 else { return 0 }
+        return viewModel.isTapWindowOpen ? 1 : Double(viewModel.tapCount) / Double(viewModel.tapTarget)
+    }
+
     var body: some View {
-        VStack(spacing: 12) {
+        VStack(alignment: .leading, spacing: 0) {
+            progressBar
+
             HStack {
+                Button("I'm good") { dismiss() }
+                    .buttonStyle(.quiet)
+                    .accessibilityHint("Closes. Stays locked.")
                 Spacer()
-                Button("Quit") { dismiss() }
-                    .font(.title3.bold())
-                    .frame(minWidth: 44, minHeight: 44)
             }
+            .padding(.horizontal, Theme.margin)
+            .padding(.top, 8)
 
             if viewModel.isTapWindowOpen {
                 unlockedContent
@@ -26,51 +39,85 @@ struct TapUnlockView: View {
                 tappingContent
             }
         }
-        .padding(16)
+        .background(Theme.bg.ignoresSafeArea())
         .onReceive(ticker) { _ in viewModel.tick() }
+    }
+
+    // MARK: Progress
+
+    private var progressBar: some View {
+        GeometryReader { geo in
+            ZStack(alignment: .leading) {
+                Rectangle().fill(Theme.hairline)
+                Rectangle()
+                    .fill(Theme.accent)
+                    .frame(width: geo.size.width * progress)
+                    .animation(Theme.spring, value: progress)
+            }
+        }
+        .frame(height: 4)
+        .accessibilityHidden(true)
     }
 
     // MARK: Tapping
 
     @ViewBuilder
     private var tappingContent: some View {
-        Text("\(viewModel.tapCount) / \(viewModel.tapTarget)")
-            .font(.system(size: 64, weight: .heavy, design: .rounded))
-            .monospacedDigit()
-            .minimumScaleFactor(0.5)
+        VStack(alignment: .leading, spacing: 12) {
+            HStack(alignment: .firstTextBaseline, spacing: 10) {
+                Text(verbatim: "\(viewModel.tapCount)")
+                    .textRole(.counter)
+                    .foregroundStyle(Theme.ink)
+                    .contentTransition(.numericText())
+                    .animation(Theme.hop, value: viewModel.tapCount)
+                Text(verbatim: "/ \(viewModel.tapTarget)")
+                    .textRole(.title, weight: .regular)
+                    .foregroundStyle(Theme.muted)
+            }
             .lineLimit(1)
+            .minimumScaleFactor(0.5)
+            .accessibilityElement(children: .ignore)
             .accessibilityLabel("\(viewModel.tapCount) of \(viewModel.tapTarget) taps")
 
-        Text("Urge passes. Keep tapping or quit.")
-            .font(.title2.bold())
-            .multilineTextAlignment(.center)
-            .fixedSize(horizontal: false, vertical: true)
-
-        Text("Stop for 10s and it goes back to 0.")
-            .font(.title3)
-            .foregroundStyle(.secondary)
-            .multilineTextAlignment(.center)
-            .fixedSize(horizontal: false, vertical: true)
+            Text("The urge passes. Keep going or leave.")
+                .textRole(.body)
+                .foregroundStyle(Theme.ink)
+                .wraps()
+            Text("Stop for 10 seconds and it resets.")
+                .textRole(.label)
+                .foregroundStyle(Theme.muted)
+                .wraps()
+        }
+        .padding(.horizontal, Theme.margin)
+        .padding(.top, 24)
 
         GeometryReader { geo in
             Button {
                 viewModel.tapDisable()
-                buttonCenter = viewModel.nextDisableButtonCenter(in: geo.size, buttonSize: buttonSize)
+                let next = viewModel.nextDisableButtonCenter(in: geo.size, buttonSize: buttonSize)
+                if reduceMotion {
+                    buttonCenter = next
+                } else {
+                    withAnimation(Theme.hop) { buttonCenter = next }
+                }
             } label: {
-                Text("Disable")
-                    .font(.largeTitle.bold())
-                    .foregroundStyle(.white)
+                Text("Tap")
+                    .textRole(.title)
+                    .foregroundStyle(Theme.ink)
                     .frame(width: buttonSize.width, height: buttonSize.height)
-                    .background(Color.red, in: RoundedRectangle(cornerRadius: 20))
-                    .contentShape(Rectangle())
+                    .background(Theme.surface, in: Capsule())
+                    .overlay(Capsule().strokeBorder(Theme.hairline, lineWidth: 1))
+                    .contentShape(Capsule())
             }
             .buttonStyle(.plain)
             // Same view identity on every jump, so VoiceOver focus stays on the button.
             .position(buttonCenter ?? CGPoint(x: geo.size.width / 2, y: geo.size.height / 2))
-            .accessibilityLabel("Disable")
+            .accessibilityLabel("Tap")
             .accessibilityValue("\(viewModel.tapCount) of \(viewModel.tapTarget)")
             .accessibilityHint("Tap \(viewModel.tapTarget) times to unlock.")
         }
+        .padding(.horizontal, 8)
+        .padding(.bottom, 8)
     }
 
     // MARK: Unlocked
@@ -78,16 +125,24 @@ struct TapUnlockView: View {
     @ViewBuilder
     private var unlockedContent: some View {
         Spacer()
-        Image(systemName: "lock.open.fill")
-            .font(.system(size: 64, weight: .bold))
-            .foregroundStyle(.orange)
-            .accessibilityHidden(true)
-        Text("Unlocked")
-            .font(.largeTitle.bold())
-        Text("\(DurationText.short(viewModel.unlockRemaining)) left. One change.")
-            .font(.title2)
-            .multilineTextAlignment(.center)
+        VStack(alignment: .leading, spacing: 16) {
+            LockGlyph(height: 96, isOpen: true)
+                .padding(.bottom, 8)
+            Text("Unlocked")
+                .textRole(.hero)
+                .foregroundStyle(Theme.ink)
+                .accessibilityAddTraits(.isHeader)
+            Text("\(DurationText.short(viewModel.unlockRemaining)) left. One change.")
+                .textRole(.body)
+                .foregroundStyle(Theme.muted)
+                .wraps()
+        }
+        .padding(.horizontal, Theme.margin)
+        .riseIn()
         Spacer()
-        BigButton("Go", systemImage: "arrow.right") { dismiss() }
+        Button("Go") { dismiss() }
+            .buttonStyle(.primary)
+            .padding(.horizontal, Theme.margin)
+            .padding(.bottom, 8)
     }
 }

@@ -4,39 +4,64 @@ struct ContentView: View {
     @ObservedObject var viewModel: BlockerViewModel
 
     var body: some View {
+        Group {
+            #if DEBUG
+            if DemoMode.current == .tap {
+                TapUnlockView(viewModel: viewModel)
+            } else {
+                router
+            }
+            #else
+            router
+            #endif
+        }
+        .background(Theme.bg.ignoresSafeArea())
+        .animation(Theme.spring, value: viewModel.isOnboardingComplete && !viewModel.isShowingSetupTip)
+    }
+
+    @ViewBuilder
+    private var router: some View {
         if viewModel.isOnboardingComplete && !viewModel.isShowingSetupTip {
             HomeView(viewModel: viewModel)
+                .transition(.opacity)
         } else {
             OnboardingView(viewModel: viewModel)
+                .transition(.opacity)
         }
     }
 }
 
-/// Big, simple, high-contrast primary button.
-struct BigButton: View {
-    let title: String
-    var systemImage: String?
-    var role: ButtonRole?
-    let action: () -> Void
-
-    init(_ title: String, systemImage: String? = nil, role: ButtonRole? = nil, action: @escaping () -> Void) {
-        self.title = title
-        self.systemImage = systemImage
-        self.role = role
-        self.action = action
-    }
+/// Calm one-line toast at the bottom. Tap to dismiss. Fades after a few seconds.
+struct MessageToast: View {
+    @Binding var message: String?
 
     var body: some View {
-        Button(role: role, action: action) {
-            HStack {
-                if let systemImage { Image(systemName: systemImage) }
-                Text(title)
-            }
-            .font(.title3.bold())
-            .frame(maxWidth: .infinity, minHeight: 56)
+        if let message {
+            Text(message)
+                .textRole(.body, weight: .medium)
+                .foregroundStyle(Theme.ink)
+                .multilineTextAlignment(.center)
+                .wraps()
+                .padding(.horizontal, 20)
+                .padding(.vertical, 14)
+                .frame(maxWidth: .infinity)
+                .background(Theme.surface, in: RoundedRectangle(cornerRadius: Theme.buttonRadius, style: .continuous))
+                .overlay {
+                    RoundedRectangle(cornerRadius: Theme.buttonRadius, style: .continuous)
+                        .strokeBorder(Theme.hairline, lineWidth: 1)
+                }
+                .padding(.horizontal, Theme.margin)
+                .padding(.bottom, 8)
+                .transition(.opacity.combined(with: .move(edge: .bottom)))
+                .onTapGesture { withAnimation(Theme.spring) { self.message = nil } }
+                .accessibilityAddTraits(.isStaticText)
+                .accessibilityHint("Tap to close.")
+                .task(id: message) {
+                    try? await Task.sleep(for: .seconds(4))
+                    guard !Task.isCancelled else { return }
+                    withAnimation(Theme.spring) { self.message = nil }
+                }
         }
-        .buttonStyle(.borderedProminent)
-        .buttonBorderShape(.roundedRectangle(radius: 14))
     }
 }
 

@@ -90,3 +90,11 @@
 - Cause: App IDs / App Group not registered on the team; only the wildcard profile exists locally.
 - Fix: sign into Xcode (APP_STORE_RELEASE.md §1) and let Xcode register them.
 - Same build with `CODE_SIGNING_ALLOWED=NO`: **compiles OK** for arm64 (compile check only, not shippable).
+
+## Design (2026-12-01 redesign)
+- Source of truth: `brand/DESIGN.md`. Design system: `KeywordBlockerApp/App/Theme.swift` (light/dark tokens, type roles, button styles, card, `LockGlyph` drawn from `brand/make_icons.swift`).
+- App icon: single 1024 universal (`brand/icon-ios-1024.png`, alpha flattened). `scripts/generate_app_icon.swift` is the old icon; don't run it.
+- Home: status hero → unlock (1000 taps / 24h) → sites → apps → words. Status + tips + about moved to a Settings sheet (gear).
+- Locked "Remove" opens the tap screen. Remove still guarded in the view model.
+- DEBUG-only launch args (compiled out of Release): `-demoHome`, `-demoTap` (412 taps), `-demoOnboarding`, `-demoScrollBottom`. Demo uses its own defaults suite and never touches Screen Time.
+- Screenshots: `brand/screens/ios-*.png`.

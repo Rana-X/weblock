@@ -175,6 +175,8 @@ app_sources = [
     "KeywordBlockerApp/App/OnboardingView.swift",
     "KeywordBlockerApp/App/HomeView.swift",
     "KeywordBlockerApp/App/TapUnlockView.swift",
+    "KeywordBlockerApp/App/SettingsView.swift",
+    "KeywordBlockerApp/App/Theme.swift",
 ]
 
 extension_sources = [
