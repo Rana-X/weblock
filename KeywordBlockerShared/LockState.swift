@@ -2,9 +2,9 @@ import Foundation
 
 /// Anti-cheat lock. Everything that makes blocking weaker needs an unlock.
 /// Two ways to unlock:
-///  1. A friend types their passcode.
-///  2. Ask for a 24h wait. After 24h you get a 1h window to use it.
-/// An unlock lasts a short session (10 min), then it locks again.
+///  1. Tap Disable 1000 times (see `TapUnlock`; in-memory, 2-min / one-action window).
+///  2. Ask for a 24h wait (this type). After 24h you get a 1h window to use it.
+/// A 24h-wait unlock lasts a short session (10 min), then it locks again.
 public struct LockState: Codable, Equatable, Sendable {
     public var cooldownRequestedAt: Date?
     public var unlockedUntil: Date?
@@ -87,14 +87,6 @@ public struct LockState: Codable, Equatable, Sendable {
     ) -> LockState? {
         guard case .ready = cooldownStatus(at: now) else { return nil }
         return LockState(cooldownRequestedAt: nil, unlockedUntil: now.addingTimeInterval(sessionDuration))
-    }
-
-    /// Unlock after a correct friend passcode.
-    public func unlockedByPasscode(
-        at now: Date,
-        sessionDuration: TimeInterval = AppConfiguration.unlockSessionDuration
-    ) -> LockState {
-        LockState(cooldownRequestedAt: nil, unlockedUntil: now.addingTimeInterval(sessionDuration))
     }
 
     public func relocked() -> LockState {

@@ -163,8 +163,7 @@ shared_sources = [
     "KeywordBlockerShared/StorageService.swift",
     "KeywordBlockerShared/DomainListEditor.swift",
     "KeywordBlockerShared/LockState.swift",
-    "KeywordBlockerShared/PasscodeHasher.swift",
-    "KeywordBlockerShared/SecretStore.swift",
+    "KeywordBlockerShared/TapUnlock.swift",
 ]
 
 app_sources = [
@@ -175,6 +174,7 @@ app_sources = [
     "KeywordBlockerApp/App/ScreenTimeService.swift",
     "KeywordBlockerApp/App/OnboardingView.swift",
     "KeywordBlockerApp/App/HomeView.swift",
+    "KeywordBlockerApp/App/TapUnlockView.swift",
 ]
 
 extension_sources = [
@@ -185,7 +185,7 @@ test_sources = [
     "KeywordBlockerCoreTests/BlockRuleCompilerTests.swift",
     "KeywordBlockerCoreTests/DomainListEditorTests.swift",
     "KeywordBlockerCoreTests/LockStateTests.swift",
-    "KeywordBlockerCoreTests/PasscodeTests.swift",
+    "KeywordBlockerCoreTests/TapUnlockTests.swift",
     "KeywordBlockerCoreTests/ContentBlockerJSONTests.swift",
 ]
 

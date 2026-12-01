@@ -7,70 +7,69 @@
 	objects = {
 
 /* Begin PBXBuildFile section */
-		0922E282D3326A120C5EFDDB /* KeywordBlockerExtension.appex in Embed App Extensions */ = {isa = PBXBuildFile; fileRef = 072002B36226F22157271FF5 /* KeywordBlockerExtension.appex */; };
-		0F65C3BA8BC529A4B1A895CA /* LockStateTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = B9FB13E6589DB9F1509363EF /* LockStateTests.swift */; };
-		1151DB2B3AAB009612D51CD1 /* DomainListEditor.swift in Sources */ = {isa = PBXBuildFile; fileRef = 8F34E7E119039953F4155685 /* DomainListEditor.swift */; };
-		1CCC75C8A1F9E05F8AB63FF3 /* AppConfiguration.swift in Sources */ = {isa = PBXBuildFile; fileRef = EC7FE20B466FCD61F8B39AFB /* AppConfiguration.swift */; };
-		1DD3ABC0B7B8C46A4FA3EF35 /* HomeView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 4DED097A4D5F6F5580039E98 /* HomeView.swift */; };
-		2123A590BFEA3CDC9DA76E5F /* BlockInputNormalizer.swift in Sources */ = {isa = PBXBuildFile; fileRef = C881FEA1C57FD09AF80A8F5F /* BlockInputNormalizer.swift */; };
-		242EFD624CC85CA0F62352C4 /* ReloadMetadata.swift in Sources */ = {isa = PBXBuildFile; fileRef = 8591367E445D6BAB170E7350 /* ReloadMetadata.swift */; };
-		25B7402C91F7E7584C030970 /* KeywordBlockerApp.swift in Sources */ = {isa = PBXBuildFile; fileRef = DC05137DDD4B44A3B35E6C89 /* KeywordBlockerApp.swift */; };
-		25EEB5536518086FD208FE7B /* ContentBlockerRule.swift in Sources */ = {isa = PBXBuildFile; fileRef = 4C812C8057B84255265EB97D /* ContentBlockerRule.swift */; };
-		270F9FA9324E8DBBECDC2700 /* DomainListEditorTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = C178D6122DCE11C44F26FA40 /* DomainListEditorTests.swift */; };
-		32A0B1AECFDEA4BAB5FC1B11 /* BlockInputNormalizer.swift in Sources */ = {isa = PBXBuildFile; fileRef = C881FEA1C57FD09AF80A8F5F /* BlockInputNormalizer.swift */; };
-		33D51162853329F8E6A1904C /* PasscodeTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = D26FB9D981E7EBC69FF4B5DA /* PasscodeTests.swift */; };
-		35177C14E26FBE31D63F973E /* BlockRuleCompiler.swift in Sources */ = {isa = PBXBuildFile; fileRef = EDB9684E9C513E3B9A94927B /* BlockRuleCompiler.swift */; };
-		4CCFCEFB356BD8FE68BC6D80 /* LockState.swift in Sources */ = {isa = PBXBuildFile; fileRef = 8F89BB697B640675A8E7514B /* LockState.swift */; };
-		5DE6F3D4A9FF24C406711E0F /* PasscodeHasher.swift in Sources */ = {isa = PBXBuildFile; fileRef = 0C46FB3ED7D45A168DD71641 /* PasscodeHasher.swift */; };
-		5F4446AE95BED66001E0D935 /* AppConfiguration.swift in Sources */ = {isa = PBXBuildFile; fileRef = EC7FE20B466FCD61F8B39AFB /* AppConfiguration.swift */; };
-		621BFCD1FF25D7562F0CC1B6 /* LockState.swift in Sources */ = {isa = PBXBuildFile; fileRef = 8F89BB697B640675A8E7514B /* LockState.swift */; };
-		77E88437781D8AD504F25EDD /* ContentBlockerRequestHandler.swift in Sources */ = {isa = PBXBuildFile; fileRef = 924913218BA65D6CCE1220B5 /* ContentBlockerRequestHandler.swift */; };
-		7A732E06F49D96FA8640CE1A /* BlockRuleCompilerTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = C2D8E8CB3A57C7DC39429820 /* BlockRuleCompilerTests.swift */; };
-		7C7661BF26093642910A3791 /* ContentView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 2D27136E8109244D5307C516 /* ContentView.swift */; };
-		7D718BEDA3C98D221804D9B1 /* ReloadMetadata.swift in Sources */ = {isa = PBXBuildFile; fileRef = 8591367E445D6BAB170E7350 /* ReloadMetadata.swift */; };
-		8AF99AE75C75CEA3EA894FF6 /* SecretStore.swift in Sources */ = {isa = PBXBuildFile; fileRef = 95342B4BCB2AEC1E4C0E7E1A /* SecretStore.swift */; };
-		9501CAE266D434523167AF1F /* BlockerReloadService.swift in Sources */ = {isa = PBXBuildFile; fileRef = 01628EC3C6C36C759F83B8D5 /* BlockerReloadService.swift */; };
-		A04D518D29065D357DFA7901 /* ContentBlockerRule.swift in Sources */ = {isa = PBXBuildFile; fileRef = 4C812C8057B84255265EB97D /* ContentBlockerRule.swift */; };
-		A1C7686F56FD6F5912612655 /* ContentBlockerJSONTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 64D9874E5DBF29F173C7FA09 /* ContentBlockerJSONTests.swift */; };
-		AB5448E554C9B8263CCF10BD /* BlockRuleCompiler.swift in Sources */ = {isa = PBXBuildFile; fileRef = EDB9684E9C513E3B9A94927B /* BlockRuleCompiler.swift */; };
-		AE79EDA10F6F0F20DD1F2132 /* DomainListEditor.swift in Sources */ = {isa = PBXBuildFile; fileRef = 8F34E7E119039953F4155685 /* DomainListEditor.swift */; };
-		BCDB452D7DA71575BC71BE48 /* BlockSettings.swift in Sources */ = {isa = PBXBuildFile; fileRef = 204E72EF6342DB3A1853B7B9 /* BlockSettings.swift */; };
-		CB00C5AE85D989AD77CACD3D /* StorageService.swift in Sources */ = {isa = PBXBuildFile; fileRef = 43C8F89C947A6815C7D9F92A /* StorageService.swift */; };
-		D29233811910AE76CB3E4A82 /* BlockerViewModel.swift in Sources */ = {isa = PBXBuildFile; fileRef = 5243406A8293C430C96AC182 /* BlockerViewModel.swift */; };
-		DCDB8D4646ACE28FC7AA6255 /* BlockSettings.swift in Sources */ = {isa = PBXBuildFile; fileRef = 204E72EF6342DB3A1853B7B9 /* BlockSettings.swift */; };
-		DEF377CD6DBC7CA527F7EA9B /* PasscodeHasher.swift in Sources */ = {isa = PBXBuildFile; fileRef = 0C46FB3ED7D45A168DD71641 /* PasscodeHasher.swift */; };
-		E368DCC4A505A426E7092D03 /* StorageService.swift in Sources */ = {isa = PBXBuildFile; fileRef = 43C8F89C947A6815C7D9F92A /* StorageService.swift */; };
-		E8EE9CA072F6F6220E6CFEC9 /* OnboardingView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 540F38BDD388527E5DB67AD7 /* OnboardingView.swift */; };
-		F07ED4053C2E20B712967890 /* Assets.xcassets in Resources */ = {isa = PBXBuildFile; fileRef = 2B9618F07C45CF118A6ED4D9 /* Assets.xcassets */; };
-		F3AFA5905E5225BB56DB1A38 /* ScreenTimeService.swift in Sources */ = {isa = PBXBuildFile; fileRef = 944982DD3393F7BEA6490B10 /* ScreenTimeService.swift */; };
-		F79F2020257716535AB525CA /* SecretStore.swift in Sources */ = {isa = PBXBuildFile; fileRef = 95342B4BCB2AEC1E4C0E7E1A /* SecretStore.swift */; };
+		009810401DF36827D0D04526 /* ContentBlockerRule.swift in Sources */ = {isa = PBXBuildFile; fileRef = ADADF430083BD16A58CD173B /* ContentBlockerRule.swift */; };
+		065A9D09647F07B34BC6382C /* DomainListEditorTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 2087FBD5BE8AABD3089B0584 /* DomainListEditorTests.swift */; };
+		0B55308921F9E4EB8B791F4A /* ReloadMetadata.swift in Sources */ = {isa = PBXBuildFile; fileRef = 56C302969B8253FA06C833E1 /* ReloadMetadata.swift */; };
+		126CB831004F29D05D2C5FBB /* KeywordBlockerApp.swift in Sources */ = {isa = PBXBuildFile; fileRef = 7048553243A9D2DDE95F28C9 /* KeywordBlockerApp.swift */; };
+		1E6BC8D7621519F823AE02EC /* BlockSettings.swift in Sources */ = {isa = PBXBuildFile; fileRef = 87DDF5F29AE014130182D5F2 /* BlockSettings.swift */; };
+		1FA5341D5362A82512B047CD /* BlockRuleCompiler.swift in Sources */ = {isa = PBXBuildFile; fileRef = B1ABCE84A8A16ACE280874E1 /* BlockRuleCompiler.swift */; };
+		202D578DC7E7D401FC949923 /* LockState.swift in Sources */ = {isa = PBXBuildFile; fileRef = FA0761C431C6DB602D8C5621 /* LockState.swift */; };
+		2540059A23612A857F45A98A /* TapUnlock.swift in Sources */ = {isa = PBXBuildFile; fileRef = B26A37A67C3BB2FBE319C2DC /* TapUnlock.swift */; };
+		2BD28D43C7B83F06D15F3E46 /* DomainListEditor.swift in Sources */ = {isa = PBXBuildFile; fileRef = BFEA7D2A97EC21678C6FF6ED /* DomainListEditor.swift */; };
+		2E63FB73939C4605C01A5BB7 /* DomainListEditor.swift in Sources */ = {isa = PBXBuildFile; fileRef = BFEA7D2A97EC21678C6FF6ED /* DomainListEditor.swift */; };
+		38CF593ED2769345F8704593 /* BlockInputNormalizer.swift in Sources */ = {isa = PBXBuildFile; fileRef = 320042EC28450E22EF208DF6 /* BlockInputNormalizer.swift */; };
+		3B6247479C44DC595A4B3D13 /* StorageService.swift in Sources */ = {isa = PBXBuildFile; fileRef = 1BD0753EAD7754650717A697 /* StorageService.swift */; };
+		49F157B282DEA2D614AD80E0 /* TapUnlock.swift in Sources */ = {isa = PBXBuildFile; fileRef = B26A37A67C3BB2FBE319C2DC /* TapUnlock.swift */; };
+		52AEC8B889AFACFBA67418C3 /* ScreenTimeService.swift in Sources */ = {isa = PBXBuildFile; fileRef = 7FAC0864A1C89DCEF672CCE5 /* ScreenTimeService.swift */; };
+		62982C06A76C7C7CEA034DBE /* BlockRuleCompiler.swift in Sources */ = {isa = PBXBuildFile; fileRef = B1ABCE84A8A16ACE280874E1 /* BlockRuleCompiler.swift */; };
+		65FF8BA87996F4E6FC2E8E83 /* ContentBlockerRequestHandler.swift in Sources */ = {isa = PBXBuildFile; fileRef = A746A66DDFA69142CFE6E0A3 /* ContentBlockerRequestHandler.swift */; };
+		6C562374AA53ABE1757080DC /* BlockRuleCompilerTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 3C00DD7327CD24E78923EB67 /* BlockRuleCompilerTests.swift */; };
+		70E6EAC321EBE4FC5061232A /* LockStateTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 7E7B94A19562787A2730A780 /* LockStateTests.swift */; };
+		7166FB75B222F57FDDBCE66F /* ContentBlockerRule.swift in Sources */ = {isa = PBXBuildFile; fileRef = ADADF430083BD16A58CD173B /* ContentBlockerRule.swift */; };
+		7253F05012A7D633DBA9E679 /* BlockInputNormalizer.swift in Sources */ = {isa = PBXBuildFile; fileRef = 320042EC28450E22EF208DF6 /* BlockInputNormalizer.swift */; };
+		7361C2EA24F7DE4AE21A05DE /* BlockerViewModel.swift in Sources */ = {isa = PBXBuildFile; fileRef = 79F79BC43D628ED1A8D60F73 /* BlockerViewModel.swift */; };
+		84B3AA126227AD93F3CE3C8F /* OnboardingView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 22E376A577EAFB25EA383BFA /* OnboardingView.swift */; };
+		86507B83D1E7D48A4B667249 /* StorageService.swift in Sources */ = {isa = PBXBuildFile; fileRef = 1BD0753EAD7754650717A697 /* StorageService.swift */; };
+		9085B26A22F5379327825887 /* BlockerReloadService.swift in Sources */ = {isa = PBXBuildFile; fileRef = DE8DCD318FD14FD53299B957 /* BlockerReloadService.swift */; };
+		98203D182B22530AC8EA20A4 /* TapUnlockView.swift in Sources */ = {isa = PBXBuildFile; fileRef = AF97FF53827A48E98F0D6E8D /* TapUnlockView.swift */; };
+		A780FDAE4141961877E446DE /* LockState.swift in Sources */ = {isa = PBXBuildFile; fileRef = FA0761C431C6DB602D8C5621 /* LockState.swift */; };
+		AD3865DE0226C87FB9D2B6DF /* HomeView.swift in Sources */ = {isa = PBXBuildFile; fileRef = CDBE6DF421E4A53BE8F07F35 /* HomeView.swift */; };
+		B399BD28C02152F4C012C092 /* KeywordBlockerExtension.appex in Embed App Extensions */ = {isa = PBXBuildFile; fileRef = EE1937A307689C6FF0E20373 /* KeywordBlockerExtension.appex */; };
+		C1E3B7BAC37C413E8CAF1BF9 /* AppConfiguration.swift in Sources */ = {isa = PBXBuildFile; fileRef = E94ED9ECC5A13FDCFB101D07 /* AppConfiguration.swift */; };
+		C29995A7B66DED8048DCDFD3 /* ContentView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 71A1B41B9A716137E8F200BF /* ContentView.swift */; };
+		C627DA5AF305719542404B82 /* TapUnlockTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 76BC19479E9F238A703CC0D7 /* TapUnlockTests.swift */; };
+		CFAEE3A8216962B2AF11A1D8 /* AppConfiguration.swift in Sources */ = {isa = PBXBuildFile; fileRef = E94ED9ECC5A13FDCFB101D07 /* AppConfiguration.swift */; };
+		D0B389DF2BE81386615C9F58 /* Assets.xcassets in Resources */ = {isa = PBXBuildFile; fileRef = B3E8CA9F47491630977AFBD5 /* Assets.xcassets */; };
+		E2E87EF9BCFA6C6474CADDD2 /* ReloadMetadata.swift in Sources */ = {isa = PBXBuildFile; fileRef = 56C302969B8253FA06C833E1 /* ReloadMetadata.swift */; };
+		F0092B0C37A44E17801BE3C2 /* BlockSettings.swift in Sources */ = {isa = PBXBuildFile; fileRef = 87DDF5F29AE014130182D5F2 /* BlockSettings.swift */; };
+		F761B70291DD0AA1DE7B89D1 /* ContentBlockerJSONTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 3570CAB674CAFD89D28650AF /* ContentBlockerJSONTests.swift */; };
 /* End PBXBuildFile section */
 
 /* Begin PBXContainerItemProxy section */
-		8F7D7C430D35B2141AA0663D /* PBXContainerItemProxy */ = {
+		98489AAB976A7CAF6BCA8347 /* PBXContainerItemProxy */ = {
 			isa = PBXContainerItemProxy;
-			containerPortal = 13E0C067D16D4A9DB50DB678 /* Project object */;
+			containerPortal = F3C2E9CAEF83920103C96AE0 /* Project object */;
 			proxyType = 1;
-			remoteGlobalIDString = 0787E3D7CAB724902444B158;
+			remoteGlobalIDString = 19BE77F0D1077EEB0AD59E56;
 			remoteInfo = KeywordBlockerExtension;
 		};
-		9A58AA8323D53E9C8BF6AB67 /* PBXContainerItemProxy */ = {
+		F5C83BA53714696EEDB74B55 /* PBXContainerItemProxy */ = {
 			isa = PBXContainerItemProxy;
-			containerPortal = 13E0C067D16D4A9DB50DB678 /* Project object */;
+			containerPortal = F3C2E9CAEF83920103C96AE0 /* Project object */;
 			proxyType = 1;
-			remoteGlobalIDString = D8ADFCD5E5AE93771ACF414E;
+			remoteGlobalIDString = 4D2F69FA5C15524CB9ABADF7;
 			remoteInfo = KeywordBlockerApp;
 		};
 /* End PBXContainerItemProxy section */
 
 /* Begin PBXCopyFilesBuildPhase section */
-		BCC3C41BC6F86EF31A75FEEA /* Embed App Extensions */ = {
+		0CFD0D7D6EF48DB22BA8258E /* Embed App Extensions */ = {
 			isa = PBXCopyFilesBuildPhase;
 			buildActionMask = 2147483647;
 			dstPath = "";
 			dstSubfolderSpec = 13;
 			files = (
-				0922E282D3326A120C5EFDDB /* KeywordBlockerExtension.appex in Embed App Extensions */,
+				B399BD28C02152F4C012C092 /* KeywordBlockerExtension.appex in Embed App Extensions */,
 			);
 			name = "Embed App Extensions";
 			runOnlyForDeploymentPostprocessing = 0;
@@ -78,57 +77,57 @@
 /* End PBXCopyFilesBuildPhase section */
 
 /* Begin PBXFileReference section */
-		01628EC3C6C36C759F83B8D5 /* BlockerReloadService.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = BlockerReloadService.swift; sourceTree = "<group>"; };
-		072002B36226F22157271FF5 /* KeywordBlockerExtension.appex */ = {isa = PBXFileReference; explicitFileType = "wrapper.app-extension"; includeInIndex = 0; path = KeywordBlockerExtension.appex; sourceTree = BUILT_PRODUCTS_DIR; };
-		0C46FB3ED7D45A168DD71641 /* PasscodeHasher.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = PasscodeHasher.swift; sourceTree = "<group>"; };
-		204E72EF6342DB3A1853B7B9 /* BlockSettings.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = BlockSettings.swift; sourceTree = "<group>"; };
-		2B9618F07C45CF118A6ED4D9 /* Assets.xcassets */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = folder.assetcatalog; path = Assets.xcassets; sourceTree = "<group>"; };
-		2D27136E8109244D5307C516 /* ContentView.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = ContentView.swift; sourceTree = "<group>"; };
-		391E735CDD6FC6032D0C7913 /* Foundation.framework */ = {isa = PBXFileReference; lastKnownFileType = wrapper.framework; name = Foundation.framework; path = Platforms/iPhoneOS.platform/Developer/SDKs/iPhoneOS18.0.sdk/System/Library/Frameworks/Foundation.framework; sourceTree = DEVELOPER_DIR; };
-		3B758F9CA15C08A509107016 /* KeywordBlockerExtension.entitlements */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = text.plist.entitlements; path = KeywordBlockerExtension.entitlements; sourceTree = "<group>"; };
-		43C8F89C947A6815C7D9F92A /* StorageService.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = StorageService.swift; sourceTree = "<group>"; };
-		4C812C8057B84255265EB97D /* ContentBlockerRule.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = ContentBlockerRule.swift; sourceTree = "<group>"; };
-		4DED097A4D5F6F5580039E98 /* HomeView.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = HomeView.swift; sourceTree = "<group>"; };
-		5243406A8293C430C96AC182 /* BlockerViewModel.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = BlockerViewModel.swift; sourceTree = "<group>"; };
-		540F38BDD388527E5DB67AD7 /* OnboardingView.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = OnboardingView.swift; sourceTree = "<group>"; };
-		5D1AF492111FD99530DECCA3 /* KeywordBlockerApp.entitlements */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = text.plist.entitlements; path = KeywordBlockerApp.entitlements; sourceTree = "<group>"; };
-		64D9874E5DBF29F173C7FA09 /* ContentBlockerJSONTests.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = ContentBlockerJSONTests.swift; sourceTree = "<group>"; };
-		8591367E445D6BAB170E7350 /* ReloadMetadata.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = ReloadMetadata.swift; sourceTree = "<group>"; };
-		8F34E7E119039953F4155685 /* DomainListEditor.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = DomainListEditor.swift; sourceTree = "<group>"; };
-		8F89BB697B640675A8E7514B /* LockState.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = LockState.swift; sourceTree = "<group>"; };
-		924913218BA65D6CCE1220B5 /* ContentBlockerRequestHandler.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = ContentBlockerRequestHandler.swift; sourceTree = "<group>"; };
-		944982DD3393F7BEA6490B10 /* ScreenTimeService.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = ScreenTimeService.swift; sourceTree = "<group>"; };
-		95342B4BCB2AEC1E4C0E7E1A /* SecretStore.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = SecretStore.swift; sourceTree = "<group>"; };
-		A07510AD347868DB8C9BA7CE /* KeywordBlockerApp.app */ = {isa = PBXFileReference; explicitFileType = wrapper.application; includeInIndex = 0; path = KeywordBlockerApp.app; sourceTree = BUILT_PRODUCTS_DIR; };
-		B9FB13E6589DB9F1509363EF /* LockStateTests.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = LockStateTests.swift; sourceTree = "<group>"; };
-		C178D6122DCE11C44F26FA40 /* DomainListEditorTests.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = DomainListEditorTests.swift; sourceTree = "<group>"; };
-		C2D8E8CB3A57C7DC39429820 /* BlockRuleCompilerTests.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = BlockRuleCompilerTests.swift; sourceTree = "<group>"; };
-		C881FEA1C57FD09AF80A8F5F /* BlockInputNormalizer.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = BlockInputNormalizer.swift; sourceTree = "<group>"; };
-		D09F5F45966D7264FCCF3F1C /* Info.plist */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = text.plist.xml; path = Info.plist; sourceTree = "<group>"; };
-		D199F14F42A52C7CFA3A05E1 /* Info.plist */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = text.plist.xml; path = Info.plist; sourceTree = "<group>"; };
-		D26FB9D981E7EBC69FF4B5DA /* PasscodeTests.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = PasscodeTests.swift; sourceTree = "<group>"; };
-		DC05137DDD4B44A3B35E6C89 /* KeywordBlockerApp.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = KeywordBlockerApp.swift; sourceTree = "<group>"; };
-		DEEB23CFC763BA94D4A8D076 /* KeywordBlockerTests.xctest */ = {isa = PBXFileReference; explicitFileType = wrapper.cfbundle; includeInIndex = 0; path = KeywordBlockerTests.xctest; sourceTree = BUILT_PRODUCTS_DIR; };
-		EC7FE20B466FCD61F8B39AFB /* AppConfiguration.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = AppConfiguration.swift; sourceTree = "<group>"; };
-		EDB9684E9C513E3B9A94927B /* BlockRuleCompiler.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = BlockRuleCompiler.swift; sourceTree = "<group>"; };
+		009A8ADA57E633A4338B4669 /* Info.plist */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = text.plist.xml; path = Info.plist; sourceTree = "<group>"; };
+		048975DEE1EDDD58CE008BFB /* KeywordBlockerTests.xctest */ = {isa = PBXFileReference; explicitFileType = wrapper.cfbundle; includeInIndex = 0; path = KeywordBlockerTests.xctest; sourceTree = BUILT_PRODUCTS_DIR; };
+		1BD0753EAD7754650717A697 /* StorageService.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = StorageService.swift; sourceTree = "<group>"; };
+		2087FBD5BE8AABD3089B0584 /* DomainListEditorTests.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = DomainListEditorTests.swift; sourceTree = "<group>"; };
+		22E376A577EAFB25EA383BFA /* OnboardingView.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = OnboardingView.swift; sourceTree = "<group>"; };
+		320042EC28450E22EF208DF6 /* BlockInputNormalizer.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = BlockInputNormalizer.swift; sourceTree = "<group>"; };
+		3570CAB674CAFD89D28650AF /* ContentBlockerJSONTests.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = ContentBlockerJSONTests.swift; sourceTree = "<group>"; };
+		3C00DD7327CD24E78923EB67 /* BlockRuleCompilerTests.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = BlockRuleCompilerTests.swift; sourceTree = "<group>"; };
+		56C302969B8253FA06C833E1 /* ReloadMetadata.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = ReloadMetadata.swift; sourceTree = "<group>"; };
+		7048553243A9D2DDE95F28C9 /* KeywordBlockerApp.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = KeywordBlockerApp.swift; sourceTree = "<group>"; };
+		71A1B41B9A716137E8F200BF /* ContentView.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = ContentView.swift; sourceTree = "<group>"; };
+		76BC19479E9F238A703CC0D7 /* TapUnlockTests.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = TapUnlockTests.swift; sourceTree = "<group>"; };
+		79F79BC43D628ED1A8D60F73 /* BlockerViewModel.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = BlockerViewModel.swift; sourceTree = "<group>"; };
+		7DE8DE690F5639F2122B2F29 /* Info.plist */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = text.plist.xml; path = Info.plist; sourceTree = "<group>"; };
+		7E7B94A19562787A2730A780 /* LockStateTests.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = LockStateTests.swift; sourceTree = "<group>"; };
+		7FAC0864A1C89DCEF672CCE5 /* ScreenTimeService.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = ScreenTimeService.swift; sourceTree = "<group>"; };
+		87DDF5F29AE014130182D5F2 /* BlockSettings.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = BlockSettings.swift; sourceTree = "<group>"; };
+		A03C9259115E7F12F645E35C /* KeywordBlockerExtension.entitlements */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = text.plist.entitlements; path = KeywordBlockerExtension.entitlements; sourceTree = "<group>"; };
+		A746A66DDFA69142CFE6E0A3 /* ContentBlockerRequestHandler.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = ContentBlockerRequestHandler.swift; sourceTree = "<group>"; };
+		AB0F2872EC3FA46D8EB93C0F /* Foundation.framework */ = {isa = PBXFileReference; lastKnownFileType = wrapper.framework; name = Foundation.framework; path = Platforms/iPhoneOS.platform/Developer/SDKs/iPhoneOS18.0.sdk/System/Library/Frameworks/Foundation.framework; sourceTree = DEVELOPER_DIR; };
+		ADADF430083BD16A58CD173B /* ContentBlockerRule.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = ContentBlockerRule.swift; sourceTree = "<group>"; };
+		AF97FF53827A48E98F0D6E8D /* TapUnlockView.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = TapUnlockView.swift; sourceTree = "<group>"; };
+		B1ABCE84A8A16ACE280874E1 /* BlockRuleCompiler.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = BlockRuleCompiler.swift; sourceTree = "<group>"; };
+		B26A37A67C3BB2FBE319C2DC /* TapUnlock.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = TapUnlock.swift; sourceTree = "<group>"; };
+		B3E8CA9F47491630977AFBD5 /* Assets.xcassets */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = folder.assetcatalog; path = Assets.xcassets; sourceTree = "<group>"; };
+		BFEA7D2A97EC21678C6FF6ED /* DomainListEditor.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = DomainListEditor.swift; sourceTree = "<group>"; };
+		CDBE6DF421E4A53BE8F07F35 /* HomeView.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = HomeView.swift; sourceTree = "<group>"; };
+		D81CFC7E412F3DA1433011A7 /* KeywordBlockerApp.app */ = {isa = PBXFileReference; explicitFileType = wrapper.application; includeInIndex = 0; path = KeywordBlockerApp.app; sourceTree = BUILT_PRODUCTS_DIR; };
+		DE8DCD318FD14FD53299B957 /* BlockerReloadService.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = BlockerReloadService.swift; sourceTree = "<group>"; };
+		E94ED9ECC5A13FDCFB101D07 /* AppConfiguration.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = AppConfiguration.swift; sourceTree = "<group>"; };
+		ED676E27E67AA777B53C9495 /* KeywordBlockerApp.entitlements */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = text.plist.entitlements; path = KeywordBlockerApp.entitlements; sourceTree = "<group>"; };
+		EE1937A307689C6FF0E20373 /* KeywordBlockerExtension.appex */ = {isa = PBXFileReference; explicitFileType = "wrapper.app-extension"; includeInIndex = 0; path = KeywordBlockerExtension.appex; sourceTree = BUILT_PRODUCTS_DIR; };
+		FA0761C431C6DB602D8C5621 /* LockState.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = LockState.swift; sourceTree = "<group>"; };
 /* End PBXFileReference section */
 
 /* Begin PBXFrameworksBuildPhase section */
-		79FB7C4CA52DB8DD5C8118B6 /* Frameworks */ = {
+		009257A70977FFF77FE1CA6E /* Frameworks */ = {
 			isa = PBXFrameworksBuildPhase;
 			buildActionMask = 2147483647;
 			files = (
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
-		A97A50F1869CF6998A9D7686 /* Frameworks */ = {
+		5C678D52865BA0B5DB792EA4 /* Frameworks */ = {
 			isa = PBXFrameworksBuildPhase;
 			buildActionMask = 2147483647;
 			files = (
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
-		BD37E213EED3E2B9FA5B8106 /* Frameworks */ = {
+		6522EF14C02B007A14215738 /* Frameworks */ = {
 			isa = PBXFrameworksBuildPhase;
 			buildActionMask = 2147483647;
 			files = (
@@ -138,92 +137,92 @@
 /* End PBXFrameworksBuildPhase section */
 
 /* Begin PBXGroup section */
-		12E31E2AB9A7287AE9A7D79F /* App */ = {
+		303235D37CD27DBD5F197C1F /* KeywordBlockerExtension */ = {
 			isa = PBXGroup;
 			children = (
-				DC05137DDD4B44A3B35E6C89 /* KeywordBlockerApp.swift */,
-				01628EC3C6C36C759F83B8D5 /* BlockerReloadService.swift */,
-				5243406A8293C430C96AC182 /* BlockerViewModel.swift */,
-				2D27136E8109244D5307C516 /* ContentView.swift */,
-				944982DD3393F7BEA6490B10 /* ScreenTimeService.swift */,
-				540F38BDD388527E5DB67AD7 /* OnboardingView.swift */,
-				4DED097A4D5F6F5580039E98 /* HomeView.swift */,
-			);
-			name = App;
-			path = App;
-			sourceTree = "<group>";
-		};
-		24AA917D6A170E699DB9ABA0 /* KeywordBlockerApp */ = {
-			isa = PBXGroup;
-			children = (
-				D199F14F42A52C7CFA3A05E1 /* Info.plist */,
-				5D1AF492111FD99530DECCA3 /* KeywordBlockerApp.entitlements */,
-				2B9618F07C45CF118A6ED4D9 /* Assets.xcassets */,
-				12E31E2AB9A7287AE9A7D79F /* App */,
-			);
-			name = KeywordBlockerApp;
-			path = KeywordBlockerApp;
-			sourceTree = "<group>";
-		};
-		95561D6755E9AA0F1950552E = {
-			isa = PBXGroup;
-			children = (
-				D9B3009A80F86A4DE333F211 /* Products */,
-				24AA917D6A170E699DB9ABA0 /* KeywordBlockerApp */,
-				BA8C6F01CACA06B771C25154 /* KeywordBlockerExtension */,
-				B435A00142BD81079C1CB0CB /* KeywordBlockerShared */,
-				E63BE5D8E1FBFC9468BB3BB4 /* KeywordBlockerCoreTests */,
-			);
-			sourceTree = "<group>";
-		};
-		B435A00142BD81079C1CB0CB /* KeywordBlockerShared */ = {
-			isa = PBXGroup;
-			children = (
-				EC7FE20B466FCD61F8B39AFB /* AppConfiguration.swift */,
-				C881FEA1C57FD09AF80A8F5F /* BlockInputNormalizer.swift */,
-				204E72EF6342DB3A1853B7B9 /* BlockSettings.swift */,
-				4C812C8057B84255265EB97D /* ContentBlockerRule.swift */,
-				EDB9684E9C513E3B9A94927B /* BlockRuleCompiler.swift */,
-				8591367E445D6BAB170E7350 /* ReloadMetadata.swift */,
-				43C8F89C947A6815C7D9F92A /* StorageService.swift */,
-				8F34E7E119039953F4155685 /* DomainListEditor.swift */,
-				8F89BB697B640675A8E7514B /* LockState.swift */,
-				0C46FB3ED7D45A168DD71641 /* PasscodeHasher.swift */,
-				95342B4BCB2AEC1E4C0E7E1A /* SecretStore.swift */,
-			);
-			name = KeywordBlockerShared;
-			path = KeywordBlockerShared;
-			sourceTree = "<group>";
-		};
-		BA8C6F01CACA06B771C25154 /* KeywordBlockerExtension */ = {
-			isa = PBXGroup;
-			children = (
-				D09F5F45966D7264FCCF3F1C /* Info.plist */,
-				3B758F9CA15C08A509107016 /* KeywordBlockerExtension.entitlements */,
-				924913218BA65D6CCE1220B5 /* ContentBlockerRequestHandler.swift */,
+				009A8ADA57E633A4338B4669 /* Info.plist */,
+				A03C9259115E7F12F645E35C /* KeywordBlockerExtension.entitlements */,
+				A746A66DDFA69142CFE6E0A3 /* ContentBlockerRequestHandler.swift */,
 			);
 			name = KeywordBlockerExtension;
 			path = KeywordBlockerExtension;
 			sourceTree = "<group>";
 		};
-		D9B3009A80F86A4DE333F211 /* Products */ = {
+		464FA79D4559080A2093E1FE = {
 			isa = PBXGroup;
 			children = (
-				A07510AD347868DB8C9BA7CE /* KeywordBlockerApp.app */,
-				072002B36226F22157271FF5 /* KeywordBlockerExtension.appex */,
-				DEEB23CFC763BA94D4A8D076 /* KeywordBlockerTests.xctest */,
+				A642D724194A420CA6F61638 /* Products */,
+				6276F9EB54D8DB8416F5C348 /* KeywordBlockerApp */,
+				303235D37CD27DBD5F197C1F /* KeywordBlockerExtension */,
+				B25F25650B2E2D63F2F027D7 /* KeywordBlockerShared */,
+				B2EC085BA1952039C9AA0F7E /* KeywordBlockerCoreTests */,
+			);
+			sourceTree = "<group>";
+		};
+		6276F9EB54D8DB8416F5C348 /* KeywordBlockerApp */ = {
+			isa = PBXGroup;
+			children = (
+				7DE8DE690F5639F2122B2F29 /* Info.plist */,
+				ED676E27E67AA777B53C9495 /* KeywordBlockerApp.entitlements */,
+				B3E8CA9F47491630977AFBD5 /* Assets.xcassets */,
+				ADA08E661A107452B8C21AF4 /* App */,
+			);
+			name = KeywordBlockerApp;
+			path = KeywordBlockerApp;
+			sourceTree = "<group>";
+		};
+		A642D724194A420CA6F61638 /* Products */ = {
+			isa = PBXGroup;
+			children = (
+				D81CFC7E412F3DA1433011A7 /* KeywordBlockerApp.app */,
+				EE1937A307689C6FF0E20373 /* KeywordBlockerExtension.appex */,
+				048975DEE1EDDD58CE008BFB /* KeywordBlockerTests.xctest */,
 			);
 			name = Products;
 			sourceTree = "<group>";
 		};
-		E63BE5D8E1FBFC9468BB3BB4 /* KeywordBlockerCoreTests */ = {
+		ADA08E661A107452B8C21AF4 /* App */ = {
 			isa = PBXGroup;
 			children = (
-				C2D8E8CB3A57C7DC39429820 /* BlockRuleCompilerTests.swift */,
-				C178D6122DCE11C44F26FA40 /* DomainListEditorTests.swift */,
-				B9FB13E6589DB9F1509363EF /* LockStateTests.swift */,
-				D26FB9D981E7EBC69FF4B5DA /* PasscodeTests.swift */,
-				64D9874E5DBF29F173C7FA09 /* ContentBlockerJSONTests.swift */,
+				7048553243A9D2DDE95F28C9 /* KeywordBlockerApp.swift */,
+				DE8DCD318FD14FD53299B957 /* BlockerReloadService.swift */,
+				79F79BC43D628ED1A8D60F73 /* BlockerViewModel.swift */,
+				71A1B41B9A716137E8F200BF /* ContentView.swift */,
+				7FAC0864A1C89DCEF672CCE5 /* ScreenTimeService.swift */,
+				22E376A577EAFB25EA383BFA /* OnboardingView.swift */,
+				CDBE6DF421E4A53BE8F07F35 /* HomeView.swift */,
+				AF97FF53827A48E98F0D6E8D /* TapUnlockView.swift */,
+			);
+			name = App;
+			path = App;
+			sourceTree = "<group>";
+		};
+		B25F25650B2E2D63F2F027D7 /* KeywordBlockerShared */ = {
+			isa = PBXGroup;
+			children = (
+				E94ED9ECC5A13FDCFB101D07 /* AppConfiguration.swift */,
+				320042EC28450E22EF208DF6 /* BlockInputNormalizer.swift */,
+				87DDF5F29AE014130182D5F2 /* BlockSettings.swift */,
+				ADADF430083BD16A58CD173B /* ContentBlockerRule.swift */,
+				B1ABCE84A8A16ACE280874E1 /* BlockRuleCompiler.swift */,
+				56C302969B8253FA06C833E1 /* ReloadMetadata.swift */,
+				1BD0753EAD7754650717A697 /* StorageService.swift */,
+				BFEA7D2A97EC21678C6FF6ED /* DomainListEditor.swift */,
+				FA0761C431C6DB602D8C5621 /* LockState.swift */,
+				B26A37A67C3BB2FBE319C2DC /* TapUnlock.swift */,
+			);
+			name = KeywordBlockerShared;
+			path = KeywordBlockerShared;
+			sourceTree = "<group>";
+		};
+		B2EC085BA1952039C9AA0F7E /* KeywordBlockerCoreTests */ = {
+			isa = PBXGroup;
+			children = (
+				3C00DD7327CD24E78923EB67 /* BlockRuleCompilerTests.swift */,
+				2087FBD5BE8AABD3089B0584 /* DomainListEditorTests.swift */,
+				7E7B94A19562787A2730A780 /* LockStateTests.swift */,
+				76BC19479E9F238A703CC0D7 /* TapUnlockTests.swift */,
+				3570CAB674CAFD89D28650AF /* ContentBlockerJSONTests.swift */,
 			);
 			name = KeywordBlockerCoreTests;
 			path = KeywordBlockerCoreTests;
@@ -232,13 +231,13 @@
 /* End PBXGroup section */
 
 /* Begin PBXNativeTarget section */
-		0787E3D7CAB724902444B158 /* KeywordBlockerExtension */ = {
+		19BE77F0D1077EEB0AD59E56 /* KeywordBlockerExtension */ = {
 			isa = PBXNativeTarget;
-			buildConfigurationList = 7990A88C61254E6C2B1B0E6E /* Build configuration list for PBXNativeTarget "KeywordBlockerExtension" */;
+			buildConfigurationList = FF399DF47A126234502DD345 /* Build configuration list for PBXNativeTarget "KeywordBlockerExtension" */;
 			buildPhases = (
-				5C6A36F9A088491241AC8E89 /* Sources */,
-				A97A50F1869CF6998A9D7686 /* Frameworks */,
-				E79E0C59B4129305105F37BA /* Resources */,
+				C63D32B8F71A624DA40F9AC9 /* Sources */,
+				009257A70977FFF77FE1CA6E /* Frameworks */,
+				7A99A3E7D86324D2F37FE89F /* Resources */,
 			);
 			buildRules = (
 			);
@@ -246,57 +245,57 @@
 			);
 			name = KeywordBlockerExtension;
 			productName = KeywordBlockerExtension;
-			productReference = 072002B36226F22157271FF5 /* KeywordBlockerExtension.appex */;
+			productReference = EE1937A307689C6FF0E20373 /* KeywordBlockerExtension.appex */;
 			productType = "com.apple.product-type.app-extension";
 		};
-		603FD9ED629E30DD5BE94A08 /* KeywordBlockerTests */ = {
+		4D2F69FA5C15524CB9ABADF7 /* KeywordBlockerApp */ = {
 			isa = PBXNativeTarget;
-			buildConfigurationList = A8491BBB5A5EEE450A0E86FD /* Build configuration list for PBXNativeTarget "KeywordBlockerTests" */;
+			buildConfigurationList = 78983204822283CA8268291B /* Build configuration list for PBXNativeTarget "KeywordBlockerApp" */;
 			buildPhases = (
-				5AEF5D56AFA7912E526D3784 /* Sources */,
-				79FB7C4CA52DB8DD5C8118B6 /* Frameworks */,
-				F754259BC56081663FCE1EE7 /* Resources */,
+				6C8646E43B9A6E397C2C5F33 /* Sources */,
+				5C678D52865BA0B5DB792EA4 /* Frameworks */,
+				F3D973C92CA49787F3D61EB2 /* Resources */,
+				0CFD0D7D6EF48DB22BA8258E /* Embed App Extensions */,
 			);
 			buildRules = (
 			);
 			dependencies = (
-				A528D00A6841004F7B5B2906 /* PBXTargetDependency */,
-			);
-			name = KeywordBlockerTests;
-			productName = KeywordBlockerTests;
-			productReference = DEEB23CFC763BA94D4A8D076 /* KeywordBlockerTests.xctest */;
-			productType = "com.apple.product-type.bundle.unit-test";
-		};
-		D8ADFCD5E5AE93771ACF414E /* KeywordBlockerApp */ = {
-			isa = PBXNativeTarget;
-			buildConfigurationList = 06E602C70DE7878D938D2804 /* Build configuration list for PBXNativeTarget "KeywordBlockerApp" */;
-			buildPhases = (
-				998FD64C3BA9B3781FE5CED7 /* Sources */,
-				BD37E213EED3E2B9FA5B8106 /* Frameworks */,
-				ABFF87E5D498757F61C0DAFC /* Resources */,
-				BCC3C41BC6F86EF31A75FEEA /* Embed App Extensions */,
-			);
-			buildRules = (
-			);
-			dependencies = (
-				4F7FA2002980CB758ED99382 /* PBXTargetDependency */,
+				768F2B546040F0C3683F7D8A /* PBXTargetDependency */,
 			);
 			name = KeywordBlockerApp;
 			productName = KeywordBlockerApp;
-			productReference = A07510AD347868DB8C9BA7CE /* KeywordBlockerApp.app */;
+			productReference = D81CFC7E412F3DA1433011A7 /* KeywordBlockerApp.app */;
 			productType = "com.apple.product-type.application";
+		};
+		CA92A75082831F17A25E7B57 /* KeywordBlockerTests */ = {
+			isa = PBXNativeTarget;
+			buildConfigurationList = 40A1A126A94C78FF9A455C7F /* Build configuration list for PBXNativeTarget "KeywordBlockerTests" */;
+			buildPhases = (
+				E2429F88D5369C639388F465 /* Sources */,
+				6522EF14C02B007A14215738 /* Frameworks */,
+				1896D3A30875671E2ED691E8 /* Resources */,
+			);
+			buildRules = (
+			);
+			dependencies = (
+				DDADA9EF0CB4774673257B21 /* PBXTargetDependency */,
+			);
+			name = KeywordBlockerTests;
+			productName = KeywordBlockerTests;
+			productReference = 048975DEE1EDDD58CE008BFB /* KeywordBlockerTests.xctest */;
+			productType = "com.apple.product-type.bundle.unit-test";
 		};
 /* End PBXNativeTarget section */
 
 /* Begin PBXProject section */
-		13E0C067D16D4A9DB50DB678 /* Project object */ = {
+		F3C2E9CAEF83920103C96AE0 /* Project object */ = {
 			isa = PBXProject;
 			attributes = {
 				LastSwiftUpdateCheck = 1600;
 				LastUpgradeCheck = 1600;
 				ORGANIZATIONNAME = Codex;
 				TargetAttributes = {
-					0787E3D7CAB724902444B158 = {
+					19BE77F0D1077EEB0AD59E56 = {
 						DevelopmentTeam = PN9G8W86X6;
 						ProvisioningStyle = Automatic;
 						SystemCapabilities = {
@@ -305,7 +304,7 @@
 							};
 						};
 					};
-					D8ADFCD5E5AE93771ACF414E = {
+					4D2F69FA5C15524CB9ABADF7 = {
 						DevelopmentTeam = PN9G8W86X6;
 						ProvisioningStyle = Automatic;
 						SystemCapabilities = {
@@ -319,7 +318,7 @@
 					};
 				};
 			};
-			buildConfigurationList = E6B672BBC226DD66360DC4F6 /* Build configuration list for PBXProject "KeywordBlocker" */;
+			buildConfigurationList = 9FBE9DF7E2CFF080DFBD1336 /* Build configuration list for PBXProject "KeywordBlocker" */;
 			compatibilityVersion = "Xcode 3.2";
 			developmentRegion = en;
 			hasScannedForEncodings = 0;
@@ -327,121 +326,227 @@
 				en,
 				Base,
 			);
-			mainGroup = 95561D6755E9AA0F1950552E;
+			mainGroup = 464FA79D4559080A2093E1FE;
 			minimizedProjectReferenceProxies = 0;
 			preferredProjectObjectVersion = 77;
-			productRefGroup = D9B3009A80F86A4DE333F211 /* Products */;
+			productRefGroup = A642D724194A420CA6F61638 /* Products */;
 			projectDirPath = "";
 			projectRoot = "";
 			targets = (
-				D8ADFCD5E5AE93771ACF414E /* KeywordBlockerApp */,
-				0787E3D7CAB724902444B158 /* KeywordBlockerExtension */,
-				603FD9ED629E30DD5BE94A08 /* KeywordBlockerTests */,
+				4D2F69FA5C15524CB9ABADF7 /* KeywordBlockerApp */,
+				19BE77F0D1077EEB0AD59E56 /* KeywordBlockerExtension */,
+				CA92A75082831F17A25E7B57 /* KeywordBlockerTests */,
 			);
 		};
 /* End PBXProject section */
 
 /* Begin PBXResourcesBuildPhase section */
-		ABFF87E5D498757F61C0DAFC /* Resources */ = {
-			isa = PBXResourcesBuildPhase;
-			buildActionMask = 2147483647;
-			files = (
-				F07ED4053C2E20B712967890 /* Assets.xcassets in Resources */,
-			);
-			runOnlyForDeploymentPostprocessing = 0;
-		};
-		E79E0C59B4129305105F37BA /* Resources */ = {
+		1896D3A30875671E2ED691E8 /* Resources */ = {
 			isa = PBXResourcesBuildPhase;
 			buildActionMask = 2147483647;
 			files = (
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
-		F754259BC56081663FCE1EE7 /* Resources */ = {
+		7A99A3E7D86324D2F37FE89F /* Resources */ = {
 			isa = PBXResourcesBuildPhase;
 			buildActionMask = 2147483647;
 			files = (
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+		F3D973C92CA49787F3D61EB2 /* Resources */ = {
+			isa = PBXResourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+				D0B389DF2BE81386615C9F58 /* Assets.xcassets in Resources */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
 /* End PBXResourcesBuildPhase section */
 
 /* Begin PBXSourcesBuildPhase section */
-		5AEF5D56AFA7912E526D3784 /* Sources */ = {
+		6C8646E43B9A6E397C2C5F33 /* Sources */ = {
 			isa = PBXSourcesBuildPhase;
 			buildActionMask = 2147483647;
 			files = (
-				7A732E06F49D96FA8640CE1A /* BlockRuleCompilerTests.swift in Sources */,
-				270F9FA9324E8DBBECDC2700 /* DomainListEditorTests.swift in Sources */,
-				0F65C3BA8BC529A4B1A895CA /* LockStateTests.swift in Sources */,
-				33D51162853329F8E6A1904C /* PasscodeTests.swift in Sources */,
-				A1C7686F56FD6F5912612655 /* ContentBlockerJSONTests.swift in Sources */,
+				C1E3B7BAC37C413E8CAF1BF9 /* AppConfiguration.swift in Sources */,
+				7253F05012A7D633DBA9E679 /* BlockInputNormalizer.swift in Sources */,
+				1E6BC8D7621519F823AE02EC /* BlockSettings.swift in Sources */,
+				009810401DF36827D0D04526 /* ContentBlockerRule.swift in Sources */,
+				62982C06A76C7C7CEA034DBE /* BlockRuleCompiler.swift in Sources */,
+				E2E87EF9BCFA6C6474CADDD2 /* ReloadMetadata.swift in Sources */,
+				3B6247479C44DC595A4B3D13 /* StorageService.swift in Sources */,
+				2E63FB73939C4605C01A5BB7 /* DomainListEditor.swift in Sources */,
+				202D578DC7E7D401FC949923 /* LockState.swift in Sources */,
+				49F157B282DEA2D614AD80E0 /* TapUnlock.swift in Sources */,
+				126CB831004F29D05D2C5FBB /* KeywordBlockerApp.swift in Sources */,
+				9085B26A22F5379327825887 /* BlockerReloadService.swift in Sources */,
+				7361C2EA24F7DE4AE21A05DE /* BlockerViewModel.swift in Sources */,
+				C29995A7B66DED8048DCDFD3 /* ContentView.swift in Sources */,
+				52AEC8B889AFACFBA67418C3 /* ScreenTimeService.swift in Sources */,
+				84B3AA126227AD93F3CE3C8F /* OnboardingView.swift in Sources */,
+				AD3865DE0226C87FB9D2B6DF /* HomeView.swift in Sources */,
+				98203D182B22530AC8EA20A4 /* TapUnlockView.swift in Sources */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
-		5C6A36F9A088491241AC8E89 /* Sources */ = {
+		C63D32B8F71A624DA40F9AC9 /* Sources */ = {
 			isa = PBXSourcesBuildPhase;
 			buildActionMask = 2147483647;
 			files = (
-				5F4446AE95BED66001E0D935 /* AppConfiguration.swift in Sources */,
-				2123A590BFEA3CDC9DA76E5F /* BlockInputNormalizer.swift in Sources */,
-				BCDB452D7DA71575BC71BE48 /* BlockSettings.swift in Sources */,
-				25EEB5536518086FD208FE7B /* ContentBlockerRule.swift in Sources */,
-				AB5448E554C9B8263CCF10BD /* BlockRuleCompiler.swift in Sources */,
-				7D718BEDA3C98D221804D9B1 /* ReloadMetadata.swift in Sources */,
-				CB00C5AE85D989AD77CACD3D /* StorageService.swift in Sources */,
-				1151DB2B3AAB009612D51CD1 /* DomainListEditor.swift in Sources */,
-				621BFCD1FF25D7562F0CC1B6 /* LockState.swift in Sources */,
-				DEF377CD6DBC7CA527F7EA9B /* PasscodeHasher.swift in Sources */,
-				8AF99AE75C75CEA3EA894FF6 /* SecretStore.swift in Sources */,
-				77E88437781D8AD504F25EDD /* ContentBlockerRequestHandler.swift in Sources */,
+				CFAEE3A8216962B2AF11A1D8 /* AppConfiguration.swift in Sources */,
+				38CF593ED2769345F8704593 /* BlockInputNormalizer.swift in Sources */,
+				F0092B0C37A44E17801BE3C2 /* BlockSettings.swift in Sources */,
+				7166FB75B222F57FDDBCE66F /* ContentBlockerRule.swift in Sources */,
+				1FA5341D5362A82512B047CD /* BlockRuleCompiler.swift in Sources */,
+				0B55308921F9E4EB8B791F4A /* ReloadMetadata.swift in Sources */,
+				86507B83D1E7D48A4B667249 /* StorageService.swift in Sources */,
+				2BD28D43C7B83F06D15F3E46 /* DomainListEditor.swift in Sources */,
+				A780FDAE4141961877E446DE /* LockState.swift in Sources */,
+				2540059A23612A857F45A98A /* TapUnlock.swift in Sources */,
+				65FF8BA87996F4E6FC2E8E83 /* ContentBlockerRequestHandler.swift in Sources */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
-		998FD64C3BA9B3781FE5CED7 /* Sources */ = {
+		E2429F88D5369C639388F465 /* Sources */ = {
 			isa = PBXSourcesBuildPhase;
 			buildActionMask = 2147483647;
 			files = (
-				1CCC75C8A1F9E05F8AB63FF3 /* AppConfiguration.swift in Sources */,
-				32A0B1AECFDEA4BAB5FC1B11 /* BlockInputNormalizer.swift in Sources */,
-				DCDB8D4646ACE28FC7AA6255 /* BlockSettings.swift in Sources */,
-				A04D518D29065D357DFA7901 /* ContentBlockerRule.swift in Sources */,
-				35177C14E26FBE31D63F973E /* BlockRuleCompiler.swift in Sources */,
-				242EFD624CC85CA0F62352C4 /* ReloadMetadata.swift in Sources */,
-				E368DCC4A505A426E7092D03 /* StorageService.swift in Sources */,
-				AE79EDA10F6F0F20DD1F2132 /* DomainListEditor.swift in Sources */,
-				4CCFCEFB356BD8FE68BC6D80 /* LockState.swift in Sources */,
-				5DE6F3D4A9FF24C406711E0F /* PasscodeHasher.swift in Sources */,
-				F79F2020257716535AB525CA /* SecretStore.swift in Sources */,
-				25B7402C91F7E7584C030970 /* KeywordBlockerApp.swift in Sources */,
-				9501CAE266D434523167AF1F /* BlockerReloadService.swift in Sources */,
-				D29233811910AE76CB3E4A82 /* BlockerViewModel.swift in Sources */,
-				7C7661BF26093642910A3791 /* ContentView.swift in Sources */,
-				F3AFA5905E5225BB56DB1A38 /* ScreenTimeService.swift in Sources */,
-				E8EE9CA072F6F6220E6CFEC9 /* OnboardingView.swift in Sources */,
-				1DD3ABC0B7B8C46A4FA3EF35 /* HomeView.swift in Sources */,
+				6C562374AA53ABE1757080DC /* BlockRuleCompilerTests.swift in Sources */,
+				065A9D09647F07B34BC6382C /* DomainListEditorTests.swift in Sources */,
+				70E6EAC321EBE4FC5061232A /* LockStateTests.swift in Sources */,
+				C627DA5AF305719542404B82 /* TapUnlockTests.swift in Sources */,
+				F761B70291DD0AA1DE7B89D1 /* ContentBlockerJSONTests.swift in Sources */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
 /* End PBXSourcesBuildPhase section */
 
 /* Begin PBXTargetDependency section */
-		4F7FA2002980CB758ED99382 /* PBXTargetDependency */ = {
+		768F2B546040F0C3683F7D8A /* PBXTargetDependency */ = {
 			isa = PBXTargetDependency;
 			name = KeywordBlockerExtension;
-			target = 0787E3D7CAB724902444B158 /* KeywordBlockerExtension */;
-			targetProxy = 8F7D7C430D35B2141AA0663D /* PBXContainerItemProxy */;
+			target = 19BE77F0D1077EEB0AD59E56 /* KeywordBlockerExtension */;
+			targetProxy = 98489AAB976A7CAF6BCA8347 /* PBXContainerItemProxy */;
 		};
-		A528D00A6841004F7B5B2906 /* PBXTargetDependency */ = {
+		DDADA9EF0CB4774673257B21 /* PBXTargetDependency */ = {
 			isa = PBXTargetDependency;
 			name = KeywordBlockerApp;
-			target = D8ADFCD5E5AE93771ACF414E /* KeywordBlockerApp */;
-			targetProxy = 9A58AA8323D53E9C8BF6AB67 /* PBXContainerItemProxy */;
+			target = 4D2F69FA5C15524CB9ABADF7 /* KeywordBlockerApp */;
+			targetProxy = F5C83BA53714696EEDB74B55 /* PBXContainerItemProxy */;
 		};
 /* End PBXTargetDependency section */
 
 /* Begin XCBuildConfiguration section */
-		03D2B27A02BF5F21F1A30A7A /* Release */ = {
+		0C920EF970D222690FAC7212 /* Release */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				ALWAYS_SEARCH_USER_PATHS = NO;
+				CLANG_ANALYZER_NONNULL = YES;
+				CLANG_ANALYZER_NUMBER_OBJECT_CONVERSION = YES_AGGRESSIVE;
+				CLANG_CXX_LANGUAGE_STANDARD = "gnu++14";
+				CLANG_CXX_LIBRARY = "libc++";
+				CLANG_ENABLE_MODULES = YES;
+				CLANG_ENABLE_OBJC_ARC = YES;
+				CLANG_ENABLE_OBJC_WEAK = YES;
+				CLANG_WARN_BLOCK_CAPTURE_AUTORELEASING = YES;
+				CLANG_WARN_BOOL_CONVERSION = YES;
+				CLANG_WARN_COMMA = YES;
+				CLANG_WARN_CONSTANT_CONVERSION = YES;
+				CLANG_WARN_DEPRECATED_OBJC_IMPLEMENTATIONS = YES;
+				CLANG_WARN_DIRECT_OBJC_ISA_USAGE = YES_ERROR;
+				CLANG_WARN_DOCUMENTATION_COMMENTS = YES;
+				CLANG_WARN_EMPTY_BODY = YES;
+				CLANG_WARN_ENUM_CONVERSION = YES;
+				CLANG_WARN_INFINITE_RECURSION = YES;
+				CLANG_WARN_INT_CONVERSION = YES;
+				CLANG_WARN_NON_LITERAL_NULL_CONVERSION = YES;
+				CLANG_WARN_OBJC_IMPLICIT_RETAIN_SELF = YES;
+				CLANG_WARN_OBJC_LITERAL_CONVERSION = YES;
+				CLANG_WARN_OBJC_ROOT_CLASS = YES_ERROR;
+				CLANG_WARN_QUOTED_INCLUDE_IN_FRAMEWORK_HEADER = YES;
+				CLANG_WARN_RANGE_LOOP_ANALYSIS = YES;
+				CLANG_WARN_STRICT_PROTOTYPES = YES;
+				CLANG_WARN_SUSPICIOUS_MOVE = YES;
+				CLANG_WARN_UNGUARDED_AVAILABILITY = YES_AGGRESSIVE;
+				CLANG_WARN_UNREACHABLE_CODE = YES;
+				CLANG_WARN__DUPLICATE_METHOD_MATCH = YES;
+				COPY_PHASE_STRIP = NO;
+				DEBUG_INFORMATION_FORMAT = "dwarf-with-dsym";
+				DEVELOPMENT_TEAM = PN9G8W86X6;
+				ENABLE_NS_ASSERTIONS = NO;
+				ENABLE_STRICT_OBJC_MSGSEND = YES;
+				GCC_C_LANGUAGE_STANDARD = gnu11;
+				GCC_NO_COMMON_BLOCKS = YES;
+				GCC_WARN_64_TO_32_BIT_CONVERSION = YES;
+				GCC_WARN_ABOUT_RETURN_TYPE = YES_ERROR;
+				GCC_WARN_UNDECLARED_SELECTOR = YES;
+				GCC_WARN_UNINITIALIZED_AUTOS = YES_AGGRESSIVE;
+				GCC_WARN_UNUSED_FUNCTION = YES;
+				GCC_WARN_UNUSED_VARIABLE = YES;
+				IPHONEOS_DEPLOYMENT_TARGET = 17.0;
+				MTL_ENABLE_DEBUG_INFO = NO;
+				MTL_FAST_MATH = YES;
+				PRODUCT_NAME = "$(TARGET_NAME)";
+				SDKROOT = iphoneos;
+				SUPPORTED_PLATFORMS = "iphoneos iphonesimulator";
+				SWIFT_COMPILATION_MODE = wholemodule;
+				SWIFT_OPTIMIZATION_LEVEL = "-O";
+				SWIFT_VERSION = 5.0;
+				TARGETED_DEVICE_FAMILY = 1;
+			};
+			name = Release;
+		};
+		3FA1BE81E376462391181EA6 /* Release */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				ASSETCATALOG_COMPILER_APPICON_NAME = AppIcon;
+				ASSETCATALOG_COMPILER_GLOBAL_ACCENT_COLOR_NAME = AccentColor;
+				CLANG_ENABLE_OBJC_WEAK = NO;
+				CODE_SIGN_ENTITLEMENTS = KeywordBlockerApp/KeywordBlockerApp.entitlements;
+				CODE_SIGN_STYLE = Automatic;
+				CURRENT_PROJECT_VERSION = 2;
+				DEVELOPMENT_TEAM = PN9G8W86X6;
+				GENERATE_INFOPLIST_FILE = NO;
+				INFOPLIST_FILE = KeywordBlockerApp/Info.plist;
+				IPHONEOS_DEPLOYMENT_TARGET = 17.0;
+				LD_RUNPATH_SEARCH_PATHS = "$(inherited) @executable_path/Frameworks";
+				MARKETING_VERSION = 1.1.0;
+				PRODUCT_BUNDLE_IDENTIFIER = com.ranax.weblock.BlockerExtension;
+				PRODUCT_NAME = "$(TARGET_NAME)";
+				SDKROOT = iphoneos;
+				SUPPORTED_PLATFORMS = "iphoneos iphonesimulator";
+				SWIFT_VERSION = 5.0;
+				TARGETED_DEVICE_FAMILY = 1;
+				VALIDATE_PRODUCT = YES;
+			};
+			name = Release;
+		};
+		6C6C1E10E70453250A30431C /* Release */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				BUNDLE_LOADER = "$(TEST_HOST)";
+				CLANG_ENABLE_OBJC_WEAK = NO;
+				CODE_SIGN_STYLE = Automatic;
+				CURRENT_PROJECT_VERSION = 2;
+				DEVELOPMENT_TEAM = PN9G8W86X6;
+				GENERATE_INFOPLIST_FILE = YES;
+				IPHONEOS_DEPLOYMENT_TARGET = 17.0;
+				LD_RUNPATH_SEARCH_PATHS = "$(inherited) @executable_path/Frameworks @loader_path/Frameworks";
+				MARKETING_VERSION = 1.1.0;
+				PRODUCT_BUNDLE_IDENTIFIER = com.ranax.weblock.BlockerExtension.Tests;
+				PRODUCT_NAME = "$(TARGET_NAME)";
+				SDKROOT = iphoneos;
+				SUPPORTED_PLATFORMS = "iphoneos iphonesimulator";
+				SWIFT_VERSION = 5.0;
+				TARGETED_DEVICE_FAMILY = 1;
+				TEST_HOST = "$(BUILT_PRODUCTS_DIR)/KeywordBlockerApp.app/KeywordBlockerApp";
+				VALIDATE_PRODUCT = YES;
+			};
+			name = Release;
+		};
+		97F6D469A9F3D1CEB7596C26 /* Debug */ = {
 			isa = XCBuildConfiguration;
 			buildSettings = {
 				APPLICATION_EXTENSION_API_ONLY = YES;
@@ -462,11 +567,10 @@
 				SUPPORTED_PLATFORMS = "iphoneos iphonesimulator";
 				SWIFT_VERSION = 5.0;
 				TARGETED_DEVICE_FAMILY = "1,2";
-				VALIDATE_PRODUCT = YES;
 			};
-			name = Release;
+			name = Debug;
 		};
-		09D7CDD2D1ADA53D7E8FCBE3 /* Debug */ = {
+		AB00BAEB29ACE0E11D87FEB2 /* Debug */ = {
 			isa = XCBuildConfiguration;
 			buildSettings = {
 				ALWAYS_SEARCH_USER_PATHS = NO;
@@ -532,7 +636,7 @@
 			};
 			name = Debug;
 		};
-		1827141134761A7DE0644BBC /* Debug */ = {
+		C09EC37AEC25ACE4847FC946 /* Debug */ = {
 			isa = XCBuildConfiguration;
 			buildSettings = {
 				BUNDLE_LOADER = "$(TEST_HOST)";
@@ -554,66 +658,7 @@
 			};
 			name = Debug;
 		};
-		3F2A2ABC4CE7850E3322B1F2 /* Release */ = {
-			isa = XCBuildConfiguration;
-			buildSettings = {
-				ALWAYS_SEARCH_USER_PATHS = NO;
-				CLANG_ANALYZER_NONNULL = YES;
-				CLANG_ANALYZER_NUMBER_OBJECT_CONVERSION = YES_AGGRESSIVE;
-				CLANG_CXX_LANGUAGE_STANDARD = "gnu++14";
-				CLANG_CXX_LIBRARY = "libc++";
-				CLANG_ENABLE_MODULES = YES;
-				CLANG_ENABLE_OBJC_ARC = YES;
-				CLANG_ENABLE_OBJC_WEAK = YES;
-				CLANG_WARN_BLOCK_CAPTURE_AUTORELEASING = YES;
-				CLANG_WARN_BOOL_CONVERSION = YES;
-				CLANG_WARN_COMMA = YES;
-				CLANG_WARN_CONSTANT_CONVERSION = YES;
-				CLANG_WARN_DEPRECATED_OBJC_IMPLEMENTATIONS = YES;
-				CLANG_WARN_DIRECT_OBJC_ISA_USAGE = YES_ERROR;
-				CLANG_WARN_DOCUMENTATION_COMMENTS = YES;
-				CLANG_WARN_EMPTY_BODY = YES;
-				CLANG_WARN_ENUM_CONVERSION = YES;
-				CLANG_WARN_INFINITE_RECURSION = YES;
-				CLANG_WARN_INT_CONVERSION = YES;
-				CLANG_WARN_NON_LITERAL_NULL_CONVERSION = YES;
-				CLANG_WARN_OBJC_IMPLICIT_RETAIN_SELF = YES;
-				CLANG_WARN_OBJC_LITERAL_CONVERSION = YES;
-				CLANG_WARN_OBJC_ROOT_CLASS = YES_ERROR;
-				CLANG_WARN_QUOTED_INCLUDE_IN_FRAMEWORK_HEADER = YES;
-				CLANG_WARN_RANGE_LOOP_ANALYSIS = YES;
-				CLANG_WARN_STRICT_PROTOTYPES = YES;
-				CLANG_WARN_SUSPICIOUS_MOVE = YES;
-				CLANG_WARN_UNGUARDED_AVAILABILITY = YES_AGGRESSIVE;
-				CLANG_WARN_UNREACHABLE_CODE = YES;
-				CLANG_WARN__DUPLICATE_METHOD_MATCH = YES;
-				COPY_PHASE_STRIP = NO;
-				DEBUG_INFORMATION_FORMAT = "dwarf-with-dsym";
-				DEVELOPMENT_TEAM = PN9G8W86X6;
-				ENABLE_NS_ASSERTIONS = NO;
-				ENABLE_STRICT_OBJC_MSGSEND = YES;
-				GCC_C_LANGUAGE_STANDARD = gnu11;
-				GCC_NO_COMMON_BLOCKS = YES;
-				GCC_WARN_64_TO_32_BIT_CONVERSION = YES;
-				GCC_WARN_ABOUT_RETURN_TYPE = YES_ERROR;
-				GCC_WARN_UNDECLARED_SELECTOR = YES;
-				GCC_WARN_UNINITIALIZED_AUTOS = YES_AGGRESSIVE;
-				GCC_WARN_UNUSED_FUNCTION = YES;
-				GCC_WARN_UNUSED_VARIABLE = YES;
-				IPHONEOS_DEPLOYMENT_TARGET = 17.0;
-				MTL_ENABLE_DEBUG_INFO = NO;
-				MTL_FAST_MATH = YES;
-				PRODUCT_NAME = "$(TARGET_NAME)";
-				SDKROOT = iphoneos;
-				SUPPORTED_PLATFORMS = "iphoneos iphonesimulator";
-				SWIFT_COMPILATION_MODE = wholemodule;
-				SWIFT_OPTIMIZATION_LEVEL = "-O";
-				SWIFT_VERSION = 5.0;
-				TARGETED_DEVICE_FAMILY = 1;
-			};
-			name = Release;
-		};
-		9D1C1689C25E7157C2343A82 /* Debug */ = {
+		EE384DEF32045E5C04A67761 /* Debug */ = {
 			isa = XCBuildConfiguration;
 			buildSettings = {
 				ASSETCATALOG_COMPILER_APPICON_NAME = AppIcon;
@@ -637,55 +682,7 @@
 			};
 			name = Debug;
 		};
-		C4EE3E83E669C511036AAB4B /* Release */ = {
-			isa = XCBuildConfiguration;
-			buildSettings = {
-				ASSETCATALOG_COMPILER_APPICON_NAME = AppIcon;
-				ASSETCATALOG_COMPILER_GLOBAL_ACCENT_COLOR_NAME = AccentColor;
-				CLANG_ENABLE_OBJC_WEAK = NO;
-				CODE_SIGN_ENTITLEMENTS = KeywordBlockerApp/KeywordBlockerApp.entitlements;
-				CODE_SIGN_STYLE = Automatic;
-				CURRENT_PROJECT_VERSION = 2;
-				DEVELOPMENT_TEAM = PN9G8W86X6;
-				GENERATE_INFOPLIST_FILE = NO;
-				INFOPLIST_FILE = KeywordBlockerApp/Info.plist;
-				IPHONEOS_DEPLOYMENT_TARGET = 17.0;
-				LD_RUNPATH_SEARCH_PATHS = "$(inherited) @executable_path/Frameworks";
-				MARKETING_VERSION = 1.1.0;
-				PRODUCT_BUNDLE_IDENTIFIER = com.ranax.weblock.BlockerExtension;
-				PRODUCT_NAME = "$(TARGET_NAME)";
-				SDKROOT = iphoneos;
-				SUPPORTED_PLATFORMS = "iphoneos iphonesimulator";
-				SWIFT_VERSION = 5.0;
-				TARGETED_DEVICE_FAMILY = 1;
-				VALIDATE_PRODUCT = YES;
-			};
-			name = Release;
-		};
-		E2588D48D86AA8CE812AA327 /* Release */ = {
-			isa = XCBuildConfiguration;
-			buildSettings = {
-				BUNDLE_LOADER = "$(TEST_HOST)";
-				CLANG_ENABLE_OBJC_WEAK = NO;
-				CODE_SIGN_STYLE = Automatic;
-				CURRENT_PROJECT_VERSION = 2;
-				DEVELOPMENT_TEAM = PN9G8W86X6;
-				GENERATE_INFOPLIST_FILE = YES;
-				IPHONEOS_DEPLOYMENT_TARGET = 17.0;
-				LD_RUNPATH_SEARCH_PATHS = "$(inherited) @executable_path/Frameworks @loader_path/Frameworks";
-				MARKETING_VERSION = 1.1.0;
-				PRODUCT_BUNDLE_IDENTIFIER = com.ranax.weblock.BlockerExtension.Tests;
-				PRODUCT_NAME = "$(TARGET_NAME)";
-				SDKROOT = iphoneos;
-				SUPPORTED_PLATFORMS = "iphoneos iphonesimulator";
-				SWIFT_VERSION = 5.0;
-				TARGETED_DEVICE_FAMILY = 1;
-				TEST_HOST = "$(BUILT_PRODUCTS_DIR)/KeywordBlockerApp.app/KeywordBlockerApp";
-				VALIDATE_PRODUCT = YES;
-			};
-			name = Release;
-		};
-		F0EFC29F1296CD87F4178399 /* Debug */ = {
+		F6925B706C163C1F8DD7FDC7 /* Release */ = {
 			isa = XCBuildConfiguration;
 			buildSettings = {
 				APPLICATION_EXTENSION_API_ONLY = YES;
@@ -706,49 +703,50 @@
 				SUPPORTED_PLATFORMS = "iphoneos iphonesimulator";
 				SWIFT_VERSION = 5.0;
 				TARGETED_DEVICE_FAMILY = "1,2";
+				VALIDATE_PRODUCT = YES;
 			};
-			name = Debug;
+			name = Release;
 		};
 /* End XCBuildConfiguration section */
 
 /* Begin XCConfigurationList section */
-		06E602C70DE7878D938D2804 /* Build configuration list for PBXNativeTarget "KeywordBlockerApp" */ = {
+		40A1A126A94C78FF9A455C7F /* Build configuration list for PBXNativeTarget "KeywordBlockerTests" */ = {
 			isa = XCConfigurationList;
 			buildConfigurations = (
-				C4EE3E83E669C511036AAB4B /* Release */,
-				9D1C1689C25E7157C2343A82 /* Debug */,
+				6C6C1E10E70453250A30431C /* Release */,
+				C09EC37AEC25ACE4847FC946 /* Debug */,
 			);
 			defaultConfigurationIsVisible = 0;
 			defaultConfigurationName = Release;
 		};
-		7990A88C61254E6C2B1B0E6E /* Build configuration list for PBXNativeTarget "KeywordBlockerExtension" */ = {
+		78983204822283CA8268291B /* Build configuration list for PBXNativeTarget "KeywordBlockerApp" */ = {
 			isa = XCConfigurationList;
 			buildConfigurations = (
-				03D2B27A02BF5F21F1A30A7A /* Release */,
-				F0EFC29F1296CD87F4178399 /* Debug */,
+				3FA1BE81E376462391181EA6 /* Release */,
+				EE384DEF32045E5C04A67761 /* Debug */,
 			);
 			defaultConfigurationIsVisible = 0;
 			defaultConfigurationName = Release;
 		};
-		A8491BBB5A5EEE450A0E86FD /* Build configuration list for PBXNativeTarget "KeywordBlockerTests" */ = {
+		9FBE9DF7E2CFF080DFBD1336 /* Build configuration list for PBXProject "KeywordBlocker" */ = {
 			isa = XCConfigurationList;
 			buildConfigurations = (
-				E2588D48D86AA8CE812AA327 /* Release */,
-				1827141134761A7DE0644BBC /* Debug */,
+				AB00BAEB29ACE0E11D87FEB2 /* Debug */,
+				0C920EF970D222690FAC7212 /* Release */,
 			);
 			defaultConfigurationIsVisible = 0;
 			defaultConfigurationName = Release;
 		};
-		E6B672BBC226DD66360DC4F6 /* Build configuration list for PBXProject "KeywordBlocker" */ = {
+		FF399DF47A126234502DD345 /* Build configuration list for PBXNativeTarget "KeywordBlockerExtension" */ = {
 			isa = XCConfigurationList;
 			buildConfigurations = (
-				09D7CDD2D1ADA53D7E8FCBE3 /* Debug */,
-				3F2A2ABC4CE7850E3322B1F2 /* Release */,
+				F6925B706C163C1F8DD7FDC7 /* Release */,
+				97F6D469A9F3D1CEB7596C26 /* Debug */,
 			);
 			defaultConfigurationIsVisible = 0;
 			defaultConfigurationName = Release;
 		};
 /* End XCConfigurationList section */
 	};
-	rootObject = 13E0C067D16D4A9DB50DB678 /* Project object */;
+	rootObject = F3C2E9CAEF83920103C96AE0 /* Project object */;
 }

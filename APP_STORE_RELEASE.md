@@ -31,7 +31,7 @@ Ships as an **update** to the live app **WebLock Focus Blocker** (id6762103160).
 
 ## 2. Test on your iPhone first
 - Plug in iPhone → pick it as run destination → **Run**.
-- Onboarding: Allow Screen Time → pick YouTube → friend code.
+- Onboarding: Allow Screen Time → pick YouTube → tip screen → Start blocking.
 - Check: youtube.com blocked in **Safari and Chrome**; YouTube app shows a shield.
 
 ## 3. Archive + upload
@@ -48,7 +48,7 @@ Ships as an **update** to the live app **WebLock Focus Blocker** (id6762103160).
 
 ## App Privacy answers
 - **Data collection: "No, we do not collect data from this app."**
-- Reason: blocked sites, app tokens, friend-code hash all stay on device. No server, no analytics, no tracking.
+- Reason: blocked sites and app tokens stay on device. No server, no analytics, no tracking.
 - Screen Time data: the app **does not read** activity data. It only *sets* restrictions.
 
 ## Review notes (paste)
@@ -58,9 +58,9 @@ Ships as an **update** to the live app **WebLock Focus Blocker** (id6762103160).
 > How to test:
 > 1. Launch → tap **Allow** → approve Screen Time access (needs device passcode).
 > 2. Tap **Pick apps** → choose any app → Done.
-> 3. Friend code screen: type **1234** twice → Save code. (Or tap Skip.)
-> 4. Tap **Start blocking**. Open Safari or Chrome → youtube.com is blocked.
-> 5. To undo: in the app tap **Unlock** → enter **1234** → **Turn blocking off**. All restrictions clear.
+> 3. Tap **Next** → **Start blocking**. Open Safari or Chrome → youtube.com is blocked.
+> 4. To undo: in the app tap **Disable (1000 taps)** and tap the moving red **Disable** button 1000 times (at least 250 ms apart; about 4–5 minutes). This friction is the core feature. Then tap **Go** → **Turn blocking off**. All restrictions clear.
+> 5. Faster undo for review: Settings → Screen Time → turn off this app's Screen Time access.
 >
 > While blocking is on we set `denyAppRemoval` so the user can't impulsively delete the app; the onboarding explains this and turning blocking off removes it. All data is stored on-device only. No account, no network calls.
 
@@ -69,5 +69,5 @@ Ships as an **update** to the live app **WebLock Focus Blocker** (id6762103160).
 > **YouTube, blocked. For real.**
 > • Blocks sites in **every browser** — Safari, Chrome, all of them.
 > • Blocks the **YouTube app** too.
-> • A **friend code** or a **24-hour wait** to turn it off. No more impulse unblocks.
+> • To turn it off: tap **Disable 1000 times**, or wait **24 hours**. The urge passes first.
 > • YouTube blocked out of the box.

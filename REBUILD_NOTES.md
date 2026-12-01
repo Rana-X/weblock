@@ -10,7 +10,6 @@
 | Safari content blocker | `com.ranax.weblock.BlockerExtension.ContentBlocker` |
 | Tests | `com.ranax.weblock.BlockerExtension.Tests` |
 | App Group | `group.com.ranax.weblock.shared` |
-| Keychain service | `com.ranax.weblock.BlockerExtension.friend-passcode` (no access group) |
 | ManagedSettings store | `com.ranax.weblock.main` |
 
 - **Unverified:** the live 1.0.1's team and App Group. Confirm team PN9G8W86X6 in App Store Connect (see APP_STORE_RELEASE.md).
@@ -25,13 +24,20 @@
 | Anti-delete | `application.denyAppRemoval = true` while on | same |
 | Anti-clock-cheat | `dateAndTime.requireAutomaticDateAndTime = true` while on | same |
 | Safari extra layer | content blocker, 2 rules/domain (`if-domain` page rule + host regex for all resource types) | `BlockRuleCompiler` |
-| Lock | friend passcode (PBKDF2-SHA256, 200k iters, 16B salt, Keychain `AfterFirstUnlockThisDeviceOnly`) or 24h wait → 10-min unlock | `LockState`, `PasscodeVault` |
+| Lock | tap **Disable** 1000× → 2-min / one-change window, or 24h wait → 10-min unlock | `TapUnlock`, `LockState`, `TapUnlockView` |
 | Storage | settings, lock state, picker selection (JSON) in App Group defaults | `StorageService` |
 
 - **Free:** add site, add word, add app, turn ON.
-- **Needs unlock:** remove site/word/app, turn OFF, change friend code.
+- **Needs unlock:** remove site/word/app, turn OFF.
+- **1000 taps** (no friend needed):
+  - Big red **Disable** button jumps to a random spot after every tap.
+  - Tap counts only if ≥ **250 ms** since last counted tap.
+  - No tap for > **10 s** or app goes to background → count back to **0**.
+  - At 1000 → **2-min window**, closes after **one change** or time-out. ManagedSettings re-applied on close.
+  - In memory only. Relaunch = 0. Logic is pure (`TapUnlock`, injected clock + RNG).
 - 24h wait: request → wait 24h → 1h window to use → 10-min unlock. Cancel anytime.
-- Clock set backwards → wait restarts. Wrong friend code ×3 → 30s backoff, doubling (max 1h).
+- Clock set backwards → wait restarts; open tap window closes.
+- Friend passcode removed (never shipped). Dev installs may keep an orphan Keychain item `…friend-passcode`; harmless, unused.
 - Re-applies all ManagedSettings on every launch + foreground (`scenePhase == .active`).
 - Nothing is enforced until onboarding finishes.
 - One named store: `com.ranax.weblock.main`. Turn off = `clearAllSettings()`.
@@ -50,8 +56,8 @@
 
 | Bypass | Status | Fix |
 |---|---|---|
-| Settings → Screen Time → revoke app's access | **Open** | Friend sets Screen Time passcode (Lock Screen Time Settings). Shown in onboarding + home. |
-| Turn off Screen Time entirely | Open | Same friend passcode. |
+| Settings → Screen Time → revoke app's access | **Open** (main bypass) | Friend sets Screen Time passcode (Lock Screen Time Settings). Shown in onboarding tip + home. |
+| Turn off Screen Time entirely | Open | Same Screen Time passcode (set by a friend). |
 | VPN / proxy / DNS tricks | Partial | Screen Time filter is on-device; VPN doesn't usually beat it, but alt front-ends (Invidious, Piped, NewPipe mirrors) are different domains. Add them to the list. |
 | Other domains (invidious, yewtu.be, piped.video, y2mate…) | Open | Add each (50 cap). |
 | Desktop-site toggle / YouTube in other apps' web views (Google app, Reddit, Discord embeds) | Partial | Web filter covers WebKit views system-wide; `googlevideo.com` + `ytimg.com` kill streams/thumbnails. In-app players using native code can slip. Shield those apps. |
@@ -60,11 +66,12 @@
 | Factory reset | Open | Out of scope. |
 | Reinstall app | Blocked | `denyAppRemoval`. |
 | Change clock to skip 24h wait | Blocked | `requireAutomaticDateAndTime` + backward-clock reset. |
-| Edit App Group / Keychain | Blocked | Not reachable without jailbreak. |
+| Edit App Group storage | Blocked | Not reachable without jailbreak. |
+| Just tap 1000 times | By design | Friction only (~4+ min of steady taps). The urge usually passes first. |
 | Non-WebKit browsers (EU alt engines) | Unknown | Screen Time filter should still apply; verify on device. |
 
 ## Tests
-- 41 tests / 6 suites (Swift Testing): normalization, 50-cap, passcode hash (incl. RFC 7914 PBKDF2 vector), cooldown, content-blocker JSON + regex.
+- 48 tests / 6 suites (Swift Testing): normalization, 50-cap, tap unlock (count, 250 ms floor, 10 s reset, background reset, window at 1000, 2-min expiry, one action, button bounds), cooldown, content-blocker JSON + regex.
 - Run: `swift test` (macOS) or `xcodebuild test -scheme KeywordBlockerApp -destination 'platform=iOS Simulator,name=iPhone 17'`.
 
 ## Regenerate project

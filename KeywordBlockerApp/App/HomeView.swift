@@ -7,8 +7,7 @@ struct HomeView: View {
 
     @State private var isPickerPresented = false
     @State private var draftSelection = FamilyActivitySelection()
-    @State private var isUnlockSheetPresented = false
-    @State private var isFriendCodeSheetPresented = false
+    @State private var isTapUnlockPresented = false
     @State private var isTurnOffConfirmPresented = false
 
     private let ticker = Timer.publish(every: 1, on: .main, in: .common).autoconnect()
@@ -22,7 +21,6 @@ struct HomeView: View {
                 appsSection
                 keywordsSection
                 safariSection
-                friendCodeSection
                 tipsSection
             }
             .navigationTitle("Blocker")
@@ -53,11 +51,8 @@ struct HomeView: View {
                 }
             }
         }
-        .sheet(isPresented: $isUnlockSheetPresented) {
-            UnlockSheet(viewModel: viewModel)
-        }
-        .sheet(isPresented: $isFriendCodeSheetPresented) {
-            FriendCodeSheet(viewModel: viewModel)
+        .fullScreenCover(isPresented: $isTapUnlockPresented) {
+            TapUnlockView(viewModel: viewModel)
         }
         .confirmationDialog("Turn off ALL blocking?", isPresented: $isTurnOffConfirmPresented, titleVisibility: .visible) {
             Button("Turn off", role: .destructive) { viewModel.setBlockingEnabled(false) }
@@ -109,6 +104,9 @@ struct HomeView: View {
                 Label("Unlocked: \(DurationText.short(viewModel.unlockRemaining))", systemImage: "lock.open.fill")
                     .font(.title3.bold())
                     .foregroundStyle(.orange)
+                if viewModel.isTapWindowOpen {
+                    Text("One change, then it locks.").font(.body)
+                }
                 Button {
                     viewModel.lockNow()
                 } label: {
@@ -124,17 +122,17 @@ struct HomeView: View {
             } else {
                 Label("Locked", systemImage: "lock.fill")
                     .font(.title3.bold())
-                cooldownRow
                 Button {
-                    isUnlockSheetPresented = true
+                    isTapUnlockPresented = true
                 } label: {
-                    Label("Unlock", systemImage: "key.fill").font(.title3)
+                    Label("Disable (1000 taps)", systemImage: "hand.tap.fill").font(.title3)
                 }
+                cooldownRow
             }
         } header: {
             Text("Lock").font(.headline)
         } footer: {
-            Text("Adding is free. Removing, pausing, or turning off needs a friend code or a 24h wait.")
+            Text("Adding is free. Removing or turning off needs 1000 taps or a 24h wait.")
                 .font(.body)
         }
     }
@@ -157,7 +155,11 @@ struct HomeView: View {
             Button("Cancel request") { viewModel.cancelCooldown() }
                 .font(.title3)
         case .none, .expired:
-            EmptyView()
+            Button {
+                viewModel.requestCooldown()
+            } label: {
+                Label("Start 24h wait", systemImage: "hourglass").font(.title3)
+            }
         }
     }
 
@@ -289,25 +291,6 @@ struct HomeView: View {
         }
     }
 
-    // MARK: Friend code
-
-    private var friendCodeSection: some View {
-        Section {
-            Button {
-                isFriendCodeSheetPresented = true
-            } label: {
-                Label(viewModel.hasFriendPasscode ? "Change friend code" : "Set friend code", systemImage: "person.2.fill")
-                    .font(.title3)
-            }
-            .disabled(!viewModel.canChangeFriendPasscode)
-            if !viewModel.canChangeFriendPasscode {
-                Text("Unlock first to change it.").font(.body).foregroundStyle(.secondary)
-            }
-        } header: {
-            Text("Friend code").font(.headline)
-        }
-    }
-
     private var tipsSection: some View {
         Section {
             Text("**Strongest lock:** Settings → Screen Time → Lock Screen Time Settings. Let a **friend** pick that code.")
@@ -316,117 +299,6 @@ struct HomeView: View {
                 .font(.body)
         } header: {
             Text("Make it stick").font(.headline)
-        }
-    }
-}
-
-struct UnlockSheet: View {
-    @ObservedObject var viewModel: BlockerViewModel
-    @Environment(\.dismiss) private var dismiss
-    @State private var code = ""
-
-    var body: some View {
-        NavigationStack {
-            Form {
-                if viewModel.hasFriendPasscode {
-                    Section {
-                        SecureField("Friend code", text: $code)
-                            .textContentType(.oneTimeCode)
-                            .font(.title2)
-                        Button {
-                            Task {
-                                if await viewModel.unlock(withFriendPasscode: code) {
-                                    dismiss()
-                                }
-                                code = ""
-                            }
-                        } label: {
-                            Text(viewModel.isCheckingPasscode ? "Checking..." : "Unlock")
-                                .font(.title3.bold())
-                        }
-                        .disabled(code.isEmpty || viewModel.isCheckingPasscode)
-                    } header: {
-                        Text("Friend types the code").font(.headline)
-                    }
-                }
-
-                Section {
-                    switch viewModel.cooldownStatus {
-                    case .none, .expired:
-                        Button {
-                            viewModel.requestCooldown()
-                            dismiss()
-                        } label: {
-                            Text("Start 24h wait").font(.title3.bold())
-                        }
-                    case .waiting(let remaining):
-                        Text("Wait: \(DurationText.short(remaining))").font(.title3)
-                    case .ready:
-                        Button {
-                            viewModel.claimCooldown()
-                            dismiss()
-                        } label: {
-                            Text("Unlock now").font(.title3.bold())
-                        }
-                    }
-                } header: {
-                    Text("No friend? Wait 24 hours").font(.headline)
-                } footer: {
-                    Text("Cancel anytime. When the wait ends you have 1 hour to use it.").font(.body)
-                }
-
-                if let message = viewModel.message {
-                    Section { Text(message).font(.body.weight(.semibold)) }
-                }
-            }
-            .navigationTitle("Unlock")
-            .toolbar {
-                ToolbarItem(placement: .cancellationAction) {
-                    Button("Close") { dismiss() }
-                }
-            }
-        }
-    }
-}
-
-struct FriendCodeSheet: View {
-    @ObservedObject var viewModel: BlockerViewModel
-    @Environment(\.dismiss) private var dismiss
-    @State private var code = ""
-    @State private var confirmCode = ""
-
-    var body: some View {
-        NavigationStack {
-            Form {
-                Section {
-                    SecureField("New friend code", text: $code)
-                        .textContentType(.oneTimeCode)
-                        .font(.title2)
-                    SecureField("Type it again", text: $confirmCode)
-                        .textContentType(.oneTimeCode)
-                        .font(.title2)
-                    Button("Save") {
-                        Task {
-                            if await viewModel.setFriendPasscode(code, confirm: confirmCode) {
-                                dismiss()
-                            }
-                        }
-                    }
-                    .font(.title3.bold())
-                    .disabled(code.isEmpty)
-                } header: {
-                    Text("Hand the phone to your friend").font(.headline)
-                }
-                if let message = viewModel.message {
-                    Section { Text(message).font(.body.weight(.semibold)) }
-                }
-            }
-            .navigationTitle("Friend code")
-            .toolbar {
-                ToolbarItem(placement: .cancellationAction) {
-                    Button("Close") { dismiss() }
-                }
-            }
         }
     }
 }

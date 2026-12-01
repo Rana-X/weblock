@@ -1,4 +1,5 @@
 import Combine
+import CoreGraphics
 import FamilyControls
 import Foundation
 
@@ -12,9 +13,9 @@ final class BlockerViewModel: ObservableObject {
 
     // Lock
     @Published private(set) var lockState: LockState
-    @Published private(set) var hasFriendPasscode: Bool
+    /// "Tap Disable 1000 times" unlock. In memory only: a relaunch starts from 0.
+    @Published private(set) var tapUnlock: TapUnlock
     @Published private(set) var now = Date()
-    @Published private(set) var isCheckingPasscode = false
 
     // Screen Time
     @Published private(set) var isScreenTimeAuthorized = false
@@ -34,17 +35,14 @@ final class BlockerViewModel: ObservableObject {
     @Published private(set) var lastReloadErrorMessage: String?
 
     private let storageService: StorageService
-    private let passcodeVault: PasscodeVault
     private let screenTime: ScreenTimeService
     private let reloadAction: () async throws -> Void
     private let stateLookupAction: () async throws -> Bool
     private var scheduledReloadTask: Task<Void, Never>?
-    private var failedPasscodeAttempts = 0
-    private var passcodeBlockedUntil: Date?
 
     init(
         storageService: StorageService = StorageService(),
-        passcodeVault: PasscodeVault = PasscodeVault(),
+        tapUnlock: TapUnlock = TapUnlock(),
         screenTime: ScreenTimeService? = nil,
         reloadAction: @escaping () async throws -> Void = {
             try await BlockerReloadService.reloadContentBlocker()
@@ -54,7 +52,7 @@ final class BlockerViewModel: ObservableObject {
         }
     ) {
         self.storageService = storageService
-        self.passcodeVault = passcodeVault
+        self.tapUnlock = tapUnlock
         self.screenTime = screenTime ?? ScreenTimeService()
         self.reloadAction = reloadAction
         self.stateLookupAction = stateLookupAction
@@ -65,7 +63,6 @@ final class BlockerViewModel: ObservableObject {
         blockedKeywords = settings.blockedKeywords
         appSelection = AppSelectionCodec.decode(storageService.loadAppSelectionData())
         lockState = storageService.loadLockState().pruned(at: Date())
-        hasFriendPasscode = passcodeVault.hasPasscode
         isOnboardingComplete = storageService.isOnboardingComplete
         extensionIsEnabled = storageService.loadReloadMetadata().lastKnownExtensionEnabled
         refreshScreenTimeStatus()
@@ -73,8 +70,14 @@ final class BlockerViewModel: ObservableObject {
 
     // MARK: - Derived
 
-    var isUnlocked: Bool { lockState.isUnlocked(at: now) }
-    var unlockRemaining: TimeInterval { lockState.unlockRemaining(at: now) }
+    /// Unlocked by a finished 24h wait (10-min session) or by 1000 taps (2-min, one action).
+    var isUnlocked: Bool { lockState.isUnlocked(at: now) || tapUnlock.isWindowOpen }
+    var isTapWindowOpen: Bool { tapUnlock.isWindowOpen }
+    var unlockRemaining: TimeInterval {
+        max(lockState.unlockRemaining(at: now), tapUnlock.windowRemaining)
+    }
+    var tapCount: Int { tapUnlock.count }
+    var tapTarget: Int { tapUnlock.target }
     var cooldownStatus: LockState.CooldownStatus { lockState.cooldownStatus(at: now) }
     var domainCountText: String { "\(blockedDomains.count) of \(AppConfiguration.maxBlockedDomains)" }
     var isAtDomainCap: Bool { blockedDomains.count >= AppConfiguration.maxBlockedDomains }
@@ -114,7 +117,6 @@ final class BlockerViewModel: ObservableObject {
         blockedDomains = DomainListEditor.clamped(settings.blockedDomains)
         blockedKeywords = settings.blockedKeywords
         appSelection = AppSelectionCodec.decode(storageService.loadAppSelectionData())
-        hasFriendPasscode = passcodeVault.hasPasscode
         refreshScreenTimeStatus()
         applyScreenTime()
         await performReload()
@@ -127,6 +129,16 @@ final class BlockerViewModel: ObservableObject {
             lockState = pruned
             try? storageService.saveLockState(pruned)
         }
+        if tapUnlock.expireIfNeeded() {
+            // 2 min ran out. Lock again and push the full block back to iOS.
+            applyScreenTime()
+            message = "Locked again."
+        }
+    }
+
+    /// App went to the background: tap progress is lost.
+    func appDidEnterBackground() {
+        tapUnlock.appDidEnterBackground()
     }
 
     // MARK: - Screen Time
@@ -164,9 +176,9 @@ final class BlockerViewModel: ObservableObject {
     func updateAppSelection(_ newSelection: FamilyActivitySelection) -> Bool {
         tick()
         // During onboarding the list is still being built, so edits are free.
-        if isOnboardingComplete,
-           AppSelectionCodec.removesAnything(from: appSelection, to: newSelection),
-           !isUnlocked {
+        let removes = isOnboardingComplete
+            && AppSelectionCodec.removesAnything(from: appSelection, to: newSelection)
+        if removes && !isUnlocked {
             message = "Removing an app needs an unlock."
             return false
         }
@@ -174,6 +186,7 @@ final class BlockerViewModel: ObservableObject {
         storageService.saveAppSelectionData(AppSelectionCodec.encode(newSelection))
         applyScreenTime()
         message = "Apps saved."
+        if removes { useUpTapWindow() }
         return true
     }
 
@@ -207,6 +220,7 @@ final class BlockerViewModel: ObservableObject {
             blockedDomains = list
             message = "Removed \(domain)."
             persist()
+            useUpTapWindow()
         }
     }
 
@@ -235,6 +249,7 @@ final class BlockerViewModel: ObservableObject {
         blockedKeywords.removeAll { $0 == keyword }
         message = "Removed \"\(keyword)\"."
         persist()
+        useUpTapWindow()
     }
 
     // MARK: - On / off
@@ -249,43 +264,31 @@ final class BlockerViewModel: ObservableObject {
         isBlockingEnabled = enabled
         message = enabled ? "Blocking is ON." : "Blocking is OFF."
         persist()
+        if !enabled { useUpTapWindow() }
     }
 
     // MARK: - Unlock
 
-    var passcodeRetryWait: TimeInterval {
-        guard let passcodeBlockedUntil else { return 0 }
-        return max(0, passcodeBlockedUntil.timeIntervalSince(now))
+    /// One tap on the jumping Disable button.
+    func tapDisable() {
+        tick()
+        switch tapUnlock.tap() {
+        case .windowOpened:
+            message = "Unlocked. 2 minutes. One change."
+        case .counted, .tooFast, .alreadyOpen:
+            break
+        }
     }
 
-    func unlock(withFriendPasscode passcode: String) async -> Bool {
-        tick()
-        if passcodeRetryWait > 0 {
-            message = "Too many tries. Wait \(Int(passcodeRetryWait.rounded(.up)))s."
-            return false
-        }
+    /// Where the Disable button jumps next.
+    func nextDisableButtonCenter(in area: CGSize, buttonSize: CGSize) -> CGPoint {
+        tapUnlock.nextButtonCenter(in: area, buttonSize: buttonSize)
+    }
 
-        isCheckingPasscode = true
-        let vault = passcodeVault
-        let ok = await Task.detached(priority: .userInitiated) { vault.verify(passcode) }.value
-        isCheckingPasscode = false
-
-        if ok {
-            failedPasscodeAttempts = 0
-            passcodeBlockedUntil = nil
-            setLockState(lockState.unlockedByPasscode(at: Date()))
-            message = "Unlocked for 10 minutes."
-            return true
-        }
-
-        failedPasscodeAttempts += 1
-        if failedPasscodeAttempts >= 3 {
-            // 30s, 60s, 120s ... capped at 1h
-            let penalty = min(3600, 30 * pow(2, Double(failedPasscodeAttempts - 3)))
-            passcodeBlockedUntil = Date().addingTimeInterval(penalty)
-        }
-        message = "Wrong code."
-        return false
+    /// The tap window allows exactly one change. Close it and re-apply everything.
+    private func useUpTapWindow() {
+        guard tapUnlock.consumeAction() else { return }
+        applyScreenTime()
     }
 
     func requestCooldown() {
@@ -310,7 +313,9 @@ final class BlockerViewModel: ObservableObject {
     }
 
     func lockNow() {
+        tapUnlock.close()
         setLockState(lockState.relocked())
+        applyScreenTime()
         message = "Locked."
     }
 
@@ -318,37 +323,6 @@ final class BlockerViewModel: ObservableObject {
         lockState = state
         now = Date()
         try? storageService.saveLockState(state)
-    }
-
-    // MARK: - Friend passcode
-
-    var canChangeFriendPasscode: Bool { !hasFriendPasscode || isUnlocked }
-
-    func setFriendPasscode(_ passcode: String, confirm: String) async -> Bool {
-        tick()
-        guard canChangeFriendPasscode else {
-            message = "Unlock first to change the friend code."
-            return false
-        }
-        guard PasscodeHasher.isAcceptable(passcode) else {
-            message = "Use at least \(PasscodeHasher.minimumLength) characters."
-            return false
-        }
-        guard passcode == confirm else {
-            message = "Codes do not match."
-            return false
-        }
-
-        let vault = passcodeVault
-        do {
-            try await Task.detached(priority: .userInitiated) { try vault.setPasscode(passcode) }.value
-        } catch {
-            message = "Could not save the code: \(error.localizedDescription)"
-            return false
-        }
-        hasFriendPasscode = true
-        message = "Friend code saved."
-        return true
     }
 
     // MARK: - Onboarding

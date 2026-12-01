@@ -13,6 +13,9 @@ struct KeywordBlockerApp: App {
                     // Re-apply on every foreground so settings can never drift.
                     if phase == .active {
                         Task { await viewModel.refreshAll() }
+                    } else if phase == .background {
+                        // Leaving the app wipes "tap Disable" progress.
+                        viewModel.appDidEnterBackground()
                     }
                 }
         }

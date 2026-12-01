@@ -1,28 +1,23 @@
 import FamilyControls
 import SwiftUI
 
-/// 3 short steps + 1 "strongest lock" tip. Big text, few words.
+/// 2 short steps + 1 "strongest lock" tip. Big text, few words.
 struct OnboardingView: View {
     @ObservedObject var viewModel: BlockerViewModel
 
     enum Step: Int, CaseIterable {
-        case screenTime, pickApps, friendCode, strongest
+        case screenTime, pickApps, strongest
     }
 
     @State private var step: Step = .screenTime
     @State private var isPickerPresented = false
     @State private var draftSelection = FamilyActivitySelection()
-    @State private var code = ""
-    @State private var confirmCode = ""
     @State private var isWorking = false
-    @FocusState private var focusedField: Field?
-
-    enum Field { case code, confirm }
 
     var body: some View {
         VStack(spacing: 0) {
             if step != .strongest {
-                Text("Step \(step.rawValue + 1) of 3")
+                Text("Step \(step.rawValue + 1) of 2")
                     .font(.headline)
                     .foregroundStyle(.secondary)
                     .padding(.top, 24)
@@ -35,9 +30,8 @@ struct OnboardingView: View {
                 .padding(24)
                 .frame(maxWidth: .infinity, alignment: .leading)
             }
-            .scrollDismissesKeyboard(.immediately)
 
-            if focusedField == nil, let message = bottomMessage {
+            if let message = bottomMessage {
                 Text(message)
                     .font(.body.weight(.semibold))
                     .multilineTextAlignment(.center)
@@ -58,20 +52,6 @@ struct OnboardingView: View {
 
     private var bottomMessage: String? {
         step == .screenTime ? (viewModel.screenTimeError ?? viewModel.message) : viewModel.message
-    }
-
-    private func saveFriendCode() {
-        focusedField = nil
-        Task {
-            isWorking = true
-            let ok = await viewModel.setFriendPasscode(code, confirm: confirmCode)
-            isWorking = false
-            if ok {
-                code = ""
-                confirmCode = ""
-                step = .strongest
-            }
-        }
     }
 
     @ViewBuilder
@@ -118,42 +98,8 @@ struct OnboardingView: View {
             if !viewModel.isScreenTimeAuthorized {
                 bullet("Needs Screen Time first. You can do this later.")
             }
-            Button { step = .friendCode } label: {
+            Button { step = .strongest } label: {
                 Text("Next").font(.title3.bold()).frame(maxWidth: .infinity, minHeight: 44)
-            }
-
-        case .friendCode:
-            header("Friend sets a code", icon: "person.2.fill")
-            bullet("**Hand your phone to a friend.**")
-            bullet("They type a code. **Don't watch.**")
-            bullet("To remove a site or turn off, you need this code. Or wait 24 hours.")
-            SecureField("Friend code", text: $code)
-                .textContentType(.oneTimeCode)
-                .font(.title2)
-                .focused($focusedField, equals: .code)
-                .submitLabel(.next)
-                .onSubmit { focusedField = .confirm }
-                .padding()
-                .background(.quaternary, in: RoundedRectangle(cornerRadius: 12))
-                .contentShape(Rectangle())
-                .onTapGesture { focusedField = .code }
-            SecureField("Type it again", text: $confirmCode)
-                .textContentType(.oneTimeCode)
-                .font(.title2)
-                .focused($focusedField, equals: .confirm)
-                .submitLabel(.done)
-                .onSubmit { saveFriendCode() }
-                .padding()
-                .background(.quaternary, in: RoundedRectangle(cornerRadius: 12))
-                .contentShape(Rectangle())
-                .onTapGesture { focusedField = .confirm }
-            BigButton("Save code", systemImage: "key.fill") { saveFriendCode() }
-                .disabled(isWorking || code.isEmpty)
-            Button {
-                focusedField = nil
-                step = .strongest
-            } label: {
-                Text("Skip (24-hour wait only)").font(.title3).frame(maxWidth: .infinity, minHeight: 44)
             }
 
         case .strongest:
@@ -163,6 +109,7 @@ struct OnboardingView: View {
             bullet("**Screen Time** → **Lock Screen Time Settings**.")
             bullet("**Your friend** types a new 4-digit code. Not you.")
             Divider()
+            bullet("To unlock in this app: tap **Disable 1000 times**. Or wait **24 hours**.")
             bullet("While blocking is on, **no app can be deleted**. That keeps this app safe.")
             bullet("To delete apps: unlock, turn off, then delete.")
             BigButton("Start blocking", systemImage: "lock.shield.fill") {

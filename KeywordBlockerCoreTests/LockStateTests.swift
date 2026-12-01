@@ -72,13 +72,14 @@ struct CooldownTests {
     }
 
     @Test
-    func passcodeUnlockIsASessionAndRelocks() {
-        let unlocked = LockState.locked.requestingCooldown(at: start).unlockedByPasscode(at: start)
-        #expect(unlocked.isUnlocked(at: start + 5 * 60))
+    func claimedSessionRelocks() throws {
+        let readyAt = start + 24 * hour
+        let unlocked = try #require(LockState.locked.requestingCooldown(at: start).claimingCooldown(at: readyAt))
+        #expect(unlocked.isUnlocked(at: readyAt + 5 * 60))
         #expect(unlocked.cooldownRequestedAt == nil)
-        #expect(unlocked.unlockRemaining(at: start + 60) == AppConfiguration.unlockSessionDuration - 60)
-        #expect(!unlocked.relocked().isUnlocked(at: start + 60))
-        #expect(!unlocked.isUnlocked(at: start - 60))
+        #expect(unlocked.unlockRemaining(at: readyAt + 60) == AppConfiguration.unlockSessionDuration - 60)
+        #expect(!unlocked.relocked().isUnlocked(at: readyAt + 60))
+        #expect(!unlocked.isUnlocked(at: readyAt - 60))
     }
 
     @Test
