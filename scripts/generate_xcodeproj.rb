@@ -11,15 +11,14 @@ APP_TARGET_NAME = "KeywordBlockerApp"
 EXTENSION_TARGET_NAME = "KeywordBlockerExtension"
 TEST_TARGET_NAME = "KeywordBlockerTests"
 DEPLOYMENT_TARGET = "17.0"
-APP_BUNDLE_ID = "com.ranax.KeywordBlockerApp"
-EXTENSION_BUNDLE_ID = "#{APP_BUNDLE_ID}.BlockerExtension"
+APP_BUNDLE_ID = "com.ranax.weblock.BlockerExtension"
+EXTENSION_BUNDLE_ID = "#{APP_BUNDLE_ID}.ContentBlocker"
 TEST_BUNDLE_ID = "#{APP_BUNDLE_ID}.Tests"
 APP_TARGET_DEVICE_FAMILY = "1"
 # Team from the local "Apple Development" certificate (OU field).
 DEVELOPMENT_TEAM = "PN9G8W86X6"
-# Live App Store check (2026-12-01): com.ranax.KeywordBlockerApp is NOT on the store.
-# The shipped app found is "WebLock Focus Blocker" 1.0.1 (bundle com.ranax.weblock.BlockerExtension).
-# 1.1.0 is above both. See REBUILD_NOTES.md before archiving.
+# Live App Store app (checked 2026-12-01): "WebLock Focus Blocker" 1.0.1,
+# bundle com.ranax.weblock.BlockerExtension. This build ships as an update to it.
 MARKETING_VERSION = "1.1.0"
 BUILD_NUMBER = "2"
 EXTENSION_TARGET_DEVICE_FAMILY = "1,2"

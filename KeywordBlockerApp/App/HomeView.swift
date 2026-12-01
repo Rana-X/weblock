@@ -281,7 +281,7 @@ struct HomeView: View {
             LabeledContent("Screen Time", value: viewModel.screenTimeStatusText)
                 .font(.title3)
             if viewModel.extensionIsEnabled != true {
-                Text("Turn it on: **Settings → Apps → Safari → Extensions → Keyword Blocker**.")
+                Text("Turn it on: **Settings → Apps → Safari → Extensions → WebLock**.")
                     .font(.body)
             }
         } header: {

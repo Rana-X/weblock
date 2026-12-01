@@ -34,9 +34,9 @@ See `REBUILD_NOTES.md` (architecture, bypasses), `APP_STORE_RELEASE.md`, `ENTITL
 4. Open `KeywordBlocker.xcodeproj` in Xcode.
 5. In Xcode, set your Apple team for the app and extension targets.
 6. Verify the bundle IDs and App Group if you want to customize them:
-   - App bundle ID: `com.ranax.KeywordBlockerApp`
-   - Extension bundle ID: `com.ranax.KeywordBlockerApp.BlockerExtension`
-   - App Group: `group.com.ranax.KeywordBlocker.shared`
+   - App bundle ID: `com.ranax.weblock.BlockerExtension` (live App Store app "WebLock Focus Blocker")
+   - Extension bundle ID: `com.ranax.weblock.BlockerExtension.ContentBlocker`
+   - App Group: `group.com.ranax.weblock.shared`
    - If you change the extension bundle ID, also update `AppConfiguration.blockerExtensionIdentifier`.
 7. The project targets `iOS 17+` and is intended to run smoothly on iPhone 13 and newer.
 8. Build to your iPhone, then enable the blocker in:

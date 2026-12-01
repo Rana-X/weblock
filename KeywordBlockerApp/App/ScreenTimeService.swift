@@ -16,7 +16,7 @@ final class ScreenTimeService {
 
     nonisolated static let simulatorMessage = "Screen Time may not work in the Simulator. Test on a real iPhone."
 
-    private let store = ManagedSettingsStore(named: ManagedSettingsStore.Name("com.ranax.KeywordBlocker.main"))
+    private let store = ManagedSettingsStore(named: ManagedSettingsStore.Name("com.ranax.weblock.main"))
     private let center = AuthorizationCenter.shared
 
     var isAuthorized: Bool {
@@ -58,9 +58,11 @@ final class ScreenTimeService {
         }
 
         let webDomains = Set(DomainListEditor.clamped(domains).map { WebDomain(domain: $0) })
-        // `.auto(domains)` = block these domains in every browser (plus Apple's adult filter).
+        // `.specific(domains)` = block exactly these domains in every browser.
+        // SDK (iOS 27.2) doc: "The policy blocks the specified domains. Your app can block up to 50."
+        // (`.auto` would also force Apple's adult-content filter on; we don't want that.)
         // Max 50 domains (enforced by DomainListEditor / AppConfiguration.maxBlockedDomains).
-        store.webContent.blockedByFilter = .auto(webDomains)
+        store.webContent.blockedByFilter = .specific(webDomains)
 
         store.shield.applications = selection.applicationTokens.isEmpty ? nil : selection.applicationTokens
         store.shield.webDomains = selection.webDomainTokens.isEmpty ? nil : selection.webDomainTokens

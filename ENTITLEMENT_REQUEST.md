@@ -10,21 +10,20 @@
 
 | Bundle ID | Target | Needs Family Controls? |
 |---|---|---|
-| `com.ranax.KeywordBlockerApp` | App | **Yes** |
-| `com.ranax.KeywordBlockerApp.BlockerExtension` | Safari content blocker | No (no Screen Time API used) |
+| `com.ranax.weblock.BlockerExtension` | App (live: WebLock Focus Blocker, id6762103160) | **Yes** |
+| `com.ranax.weblock.BlockerExtension.ContentBlocker` | Safari content blocker | No (no Screen Time API used) |
 
 - No ShieldConfiguration / DeviceActivity extensions were added. Nothing else to request.
-- **If you switch to the live app's bundle ID** (`com.ranax.weblock.BlockerExtension`, see REBUILD_NOTES.md), request it for **that** ID instead.
 
 ## Paste-ready answers
 
-**App name:** Keyword Blocker
+**App name:** WebLock Focus Blocker
 
-**Bundle ID:** com.ranax.KeywordBlockerApp
+**Bundle ID:** com.ranax.weblock.BlockerExtension
 
 **What does your app do? (paste)**
 
-> Keyword Blocker is a self-control app for people who want to stop compulsive use of specific websites and apps (for example YouTube). The user authorizes the app for themselves with `AuthorizationCenter.requestAuthorization(for: .individual)`. The user then chooses websites to block and picks apps with `FamilyActivityPicker`. We apply these choices on-device with ManagedSettings: `webContent.blockedByFilter` (the user's domains, max 50), `shield.applications` / `shield.webDomains` (the user's picked tokens), `application.denyAppRemoval` and `dateAndTime.requireAutomaticDateAndTime` while blocking is on so the user cannot impulsively undo their own commitment. To remove a site or turn blocking off, the user needs a passcode set by a friend, or must wait 24 hours. All data stays on the device. There is no account, no server, no analytics, and no data leaves the phone. We never read Screen Time activity data.
+> WebLock Focus Blocker is a self-control app for people who want to stop compulsive use of specific websites and apps (for example YouTube). The user authorizes the app for themselves with `AuthorizationCenter.requestAuthorization(for: .individual)`. The user then chooses websites to block and picks apps with `FamilyActivityPicker`. We apply these choices on-device with ManagedSettings: `webContent.blockedByFilter = .specific(domains)` (the user's domains, max 50), `shield.applications` / `shield.webDomains` (the user's picked tokens), `application.denyAppRemoval` and `dateAndTime.requireAutomaticDateAndTime` while blocking is on so the user cannot impulsively undo their own commitment. To remove a site or turn blocking off, the user needs a passcode set by a friend, or must wait 24 hours. All data stays on the device. There is no account, no server, no analytics, and no data leaves the phone. We never read Screen Time activity data.
 
 **How does the app use the Family Controls entitlement? (paste)**
 

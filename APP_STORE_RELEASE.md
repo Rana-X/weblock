@@ -1,7 +1,19 @@
 # App Store release — exact steps
 
-**Before anything: read the bundle ID warning in REBUILD_NOTES.md.**
-`com.ranax.KeywordBlockerApp` is **not live**. The live app is **WebLock Focus Blocker** (`com.ranax.weblock.BlockerExtension`, v1.0.1).
+Ships as an **update** to the live app **WebLock Focus Blocker** (id6762103160).
+
+| | ID |
+|---|---|
+| App | `com.ranax.weblock.BlockerExtension` |
+| Safari content blocker | `com.ranax.weblock.BlockerExtension.ContentBlocker` |
+| Tests | `com.ranax.weblock.BlockerExtension.Tests` |
+| App Group | `group.com.ranax.weblock.shared` |
+| Version / build | 1.1.0 / 2 (live is 1.0.1) |
+
+## Check team first (must do)
+- App Store Connect → **Users and Access** / app → confirm the live app is under team **PN9G8W86X6** (Rana K).
+- **If it's under another team:** the update must be built under **that** team. Change `DEVELOPMENT_TEAM` in `scripts/generate_xcodeproj.rb`, regenerate, and request Family Controls from that team's Account Holder.
+- Also check the live app's existing App Group (developer.apple.com → Identifiers). If 1.0.1 used a different group, old saved settings won't carry over (the app re-seeds the YouTube list, so it's fine — just know it).
 
 ## 0. Get approval first
 - Submit ENTITLEMENT_REQUEST.md. Wait for Apple's email (days to weeks).
@@ -13,31 +25,23 @@
 3. Target **KeywordBlockerApp** → Signing & Capabilities:
    - Team = **Rana K (PN9G8W86X6)** (already set).
    - **Automatically manage signing** = on.
-   - Check capabilities show: **App Groups** (`group.com.ranax.KeywordBlocker.shared`), **Family Controls**.
+   - Check capabilities show: **App Groups** (`group.com.ranax.weblock.shared`), **Family Controls**.
 4. Same for **KeywordBlockerExtension** (App Groups only).
-5. If Xcode says the App Group / App ID is missing → click **Try Again / Register** (Xcode creates them).
+5. If Xcode says the App Group / extension App ID is missing → click **Try Again / Register** (Xcode creates `group.com.ranax.weblock.shared` and `.ContentBlocker`).
 
-## 2. (Optional) ship as update to the live app
-- Only if you want to replace **WebLock Focus Blocker**:
-  1. In `scripts/generate_xcodeproj.rb` set `APP_BUNDLE_ID = "com.ranax.weblock.BlockerExtension"`.
-  2. In `KeywordBlockerShared/AppConfiguration.swift` set `blockerExtensionIdentifier` to `<new app ID>.BlockerExtension` and keychain service to match.
-  3. App Group: use the one the live app already uses (check developer.apple.com → Identifiers), update both `.entitlements` files + `appGroupIdentifier`.
-  4. `bundle exec ruby scripts/generate_xcodeproj.rb`.
-  5. Request Family Controls for that bundle ID.
-
-## 3. Test on your iPhone first
+## 2. Test on your iPhone first
 - Plug in iPhone → pick it as run destination → **Run**.
 - Onboarding: Allow Screen Time → pick YouTube → friend code.
 - Check: youtube.com blocked in **Safari and Chrome**; YouTube app shows a shield.
 
-## 4. Archive + upload
+## 3. Archive + upload
 1. Run destination: **Any iOS Device (arm64)**.
 2. Product → **Archive**.
 3. Organizer → **Distribute App** → **App Store Connect** → **Upload**.
 4. Version **1.1.0**, build **2** (already set; bump build if re-uploading).
 
-## 5. App Store Connect
-1. My Apps → app → **+ Version** → `1.1.0`.
+## 4. App Store Connect
+1. My Apps → **WebLock Focus Blocker** → **+ Version** → `1.1.0`.
 2. Pick the uploaded build.
 3. Paste "What's New" + review notes below.
 4. **Submit for Review**.
