@@ -16,7 +16,6 @@ final class BlockerViewModel: ObservableObject {
     #endif
 
     // Lock
-    @Published private(set) var lockState: LockState
     /// "Tap Disable 1000 times" unlock. In memory only: a relaunch starts from 0.
     @Published private(set) var tapUnlock: TapUnlock
     @Published private(set) var now = Date()
@@ -80,7 +79,7 @@ final class BlockerViewModel: ObservableObject {
         #if SCREEN_TIME
         appSelection = AppSelectionCodec.decode(storageService.loadAppSelectionData())
         #endif
-        lockState = storageService.loadLockState().pruned(at: Date())
+        storageService.removeLegacyLockState()
         isOnboardingComplete = storageService.isOnboardingComplete
         extensionIsEnabled = storageService.loadReloadMetadata().lastKnownExtensionEnabled
         #if SCREEN_TIME
@@ -90,15 +89,12 @@ final class BlockerViewModel: ObservableObject {
 
     // MARK: - Derived
 
-    /// Unlocked by a finished 24h wait (10-min session) or by 1000 taps (2-min, one action).
-    var isUnlocked: Bool { lockState.isUnlocked(at: now) || tapUnlock.isWindowOpen }
+    /// The only unlock: 1000 taps open a 2-min, one-action window.
+    var isUnlocked: Bool { tapUnlock.isWindowOpen }
     var isTapWindowOpen: Bool { tapUnlock.isWindowOpen }
-    var unlockRemaining: TimeInterval {
-        max(lockState.unlockRemaining(at: now), tapUnlock.windowRemaining)
-    }
+    var unlockRemaining: TimeInterval { tapUnlock.windowRemaining }
     var tapCount: Int { tapUnlock.count }
     var tapTarget: Int { tapUnlock.target }
-    var cooldownStatus: LockState.CooldownStatus { lockState.cooldownStatus(at: now) }
     var domainCountText: String {
         "\(blockedDomains.count) of \(AppConfiguration.maxBlockedDomains) · \(DomainListEditor.slotsLeft(blockedDomains)) left"
     }
@@ -171,14 +167,6 @@ final class BlockerViewModel: ObservableObject {
 
     func tick() {
         now = Date()
-        let pruned = lockState.pruned(at: now)
-        if pruned != lockState {
-            let sessionEnded = lockState.unlockedUntil != nil && pruned.unlockedUntil == nil
-            lockState = pruned
-            try? storageService.saveLockState(pruned)
-            // 24h-wait session ran out: push shields + anti-delete back to iOS.
-            if sessionEnded { applyScreenTime() }
-        }
         if tapUnlock.expireIfNeeded() {
             // 2 min ran out. Lock again and push the full block back to iOS.
             applyScreenTime()
@@ -359,38 +347,11 @@ final class BlockerViewModel: ObservableObject {
         applyScreenTime()
     }
 
-    func requestCooldown() {
-        tick()
-        setLockState(lockState.requestingCooldown(at: now))
-        message = "Okay. Come back in 24 hours."
-    }
-
-    func cancelCooldown() {
-        setLockState(lockState.cancellingCooldown())
-        message = "Request canceled. Good call."
-    }
-
-    func claimCooldown() {
-        tick()
-        guard let unlocked = lockState.claimingCooldown(at: now) else {
-            message = "Not ready yet."
-            return
-        }
-        setLockState(unlocked)
-        message = "Unlocked for 10 minutes."
-    }
-
     func lockNow() {
         tapUnlock.close()
-        setLockState(lockState.relocked())
+        now = Date()
         applyScreenTime()
         message = "Locked."
-    }
-
-    private func setLockState(_ state: LockState) {
-        lockState = state
-        now = Date()
-        try? storageService.saveLockState(state)
     }
 
     // MARK: - Onboarding
@@ -563,7 +524,7 @@ extension BlockerViewModel {
 #endif
 
 enum DurationText {
-    /// "23h 12m", "9m 04s", "45s"
+    /// "1h 05m", "1m 04s", "45s"
     static func short(_ interval: TimeInterval) -> String {
         let total = max(0, Int(interval.rounded(.up)))
         let hours = total / 3600

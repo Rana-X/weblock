@@ -8,7 +8,7 @@ Ships as an **update** to the live app **WebLock Focus Blocker** (id6762103160).
 | Safari content blocker | `com.ranax.weblock.BlockerExtension.ContentBlocker` |
 | Tests | `com.ranax.weblock.BlockerExtension.Tests` |
 | App Group | `group.com.ranax.weblock.shared` |
-| Version / build | 1.1.0 / 2 (live is 1.0.1) |
+| Version / build | 1.1.0 / 4 (live is 1.0.1) |
 
 ## Which build? (read first)
 
@@ -16,7 +16,7 @@ Ships as an **update** to the live app **WebLock Focus Blocker** (id6762103160).
 |---|---|
 | Scheme **KeywordBlockerApp** → Archive (config **Release**) | Scheme **KeywordBlockerApp-ScreenTime** → Archive (config **Release-ScreenTime**) |
 | Safari-only. No Family Controls entitlement. | Full Screen Time: every browser + app shields. |
-| 1.1.0 build 2 | Bump build (e.g. 1.2.0 / 3) in `scripts/generate_xcodeproj.rb`, regenerate |
+| 1.1.0 build 4 | Bump build (e.g. 1.2.0 / 5) in `scripts/generate_xcodeproj.rb`, regenerate |
 | Use "Safari-only" What's New + review notes below | Use the Screen Time What's New + review notes below |
 
 - Safari-only: skip §0 (entitlement) — not needed.
@@ -50,7 +50,7 @@ Ships as an **update** to the live app **WebLock Focus Blocker** (id6762103160).
 1. Run destination: **Any iOS Device (arm64)**.
 2. Product → **Archive**.
 3. Organizer → **Distribute App** → **App Store Connect** → **Upload**.
-4. Version **1.1.0**, build **2** (already set; bump build if re-uploading).
+4. Version **1.1.0**, build **4** (already set; bump build if re-uploading).
 
 ## 4. App Store Connect
 1. My Apps → **WebLock Focus Blocker** → **+ Version** → `1.1.0`.
@@ -70,7 +70,7 @@ Ships as an **update** to the live app **WebLock Focus Blocker** (id6762103160).
 > How to test:
 > 1. Launch. Follow the screen: Settings → Apps → Safari → Extensions → WebLock → turn on Allow Extension. Return to the app (status shows "Safari: On"), tap **Block now**, then **Done**.
 > 2. Open Safari → youtube.com is blocked.
-> 3. Removing a site needs an unlock: tap **Tap 1000 times** and tap the moving button 1000 times (at least 250 ms apart), or tap **Wait 24 hours**. This friction is the core feature.
+> 3. Removing a site needs an unlock: tap **Tap 1000 times** and tap the moving button 1000 times (at least 250 ms apart). That is the only way to unlock. This friction is the core feature.
 > 4. Faster undo for review: turn off Allow Extension in Settings.
 
 ## Safari-only 1.1.0 — What's New (paste)
@@ -78,7 +78,7 @@ Ships as an **update** to the live app **WebLock Focus Blocker** (id6762103160).
 > **A calmer WebLock.**
 > • New design. Big text, one thing per screen.
 > • YouTube and its mirrors blocked in Safari out of the box.
-> • To remove a site: tap 1000 times, or wait 24 hours. The urge passes first.
+> • To remove a site: tap 1000 times. The urge passes first.
 > • Chrome and app blocking come soon.
 
 ## Screen Time build — Review notes (paste)
@@ -99,5 +99,5 @@ Ships as an **update** to the live app **WebLock Focus Blocker** (id6762103160).
 > **YouTube, blocked. For real.**
 > • Blocks sites in **every browser** — Safari, Chrome, all of them.
 > • Blocks the **YouTube app** too.
-> • To turn it off: tap **Disable 1000 times**, or wait **24 hours**. The urge passes first.
+> • To turn it off: tap **Disable 1000 times**. The urge passes first.
 > • YouTube blocked out of the box.

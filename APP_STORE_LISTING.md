@@ -1,6 +1,6 @@
 # App Store listing — WebLock 1.1.0 (Safari-only)
 
-Paste-ready text for App Store Connect. Build: scheme **KeywordBlockerApp** (Release), 1.1.0 / 2.
+Paste-ready text for App Store Connect. Build: scheme **KeywordBlockerApp** (Release), 1.1.0 / 4.
 This version blocks in **Safari only**. Never claim Chrome, other browsers or apps.
 
 ## Subtitle (≤ 30)
@@ -9,7 +9,7 @@ This version blocks in **Safari only**. Never claim Chrome, other browsers or ap
 
 ## Promotional text (≤ 170)
 
-> Block YouTube and its mirrors in Safari. Add any site, free. To undo, tap 1000 times or wait 24 hours. The urge passes first. No account. No data collected.
+> Block YouTube and its mirrors in Safari. Add any site, free. To undo, tap 1000 times. The urge passes first. No account. No data collected.
 
 ## Keywords (≤ 100, no spaces after commas)
 
@@ -22,7 +22,7 @@ This version blocks in **Safari only**. Never claim Chrome, other browsers or ap
 
 > New calm design. Big text, one thing per screen.
 > YouTube and its mirrors blocked in Safari out of the box.
-> To remove a site: tap 1000 times, or wait 24 hours.
+> To remove a site: tap 1000 times. The urge passes first.
 > Chrome and app blocking come soon.
 
 ## App Review notes (paste)
@@ -37,9 +37,7 @@ This version blocks in **Safari only**. Never claim Chrome, other browsers or ap
 > 3. Return to WebLock. The chip shows "Safari: On". Tap Block now, then Done.
 > 4. Open Safari → youtube.com is blocked. 21 YouTube domains are on the list by default.
 >
-> Adding a site or word is free. Removing one, or turning blocking off, needs an unlock. This friction is the core feature:
-> - Tap 1000 times: tap the moving Tap button 1000 times, at least 250 ms apart. Stopping for 10 seconds or leaving the app resets the count. At 1000 you get a 2-minute window for one change.
-> - Or wait 24 hours: request an unlock, wait 24 hours, then use it within 1 hour for a 10-minute unlock. Can be cancelled anytime.
+> Adding a site or word is free. Removing one, or turning blocking off, needs an unlock. This friction is the core feature. There is one way to unlock: tap **Tap 1000 times**, then tap the moving button 1000 times, at least 250 ms apart. Stopping for 10 seconds or leaving the app resets the count. At 1000 you get a 2-minute window for one change.
 >
 > Faster undo for review: turn off Allow Extension in Settings.
 
@@ -53,7 +51,7 @@ This version blocks in **Safari only**. Never claim Chrome, other browsers or ap
 | Network APIs (`URLSession`, `URLRequest`, `NWConnection`, web views) | **None** |
 | Analytics / crash / ads SDKs, IDFA, ATT | **None**. No third-party dependencies. |
 | Accounts, login, CloudKit, iCloud | **None** |
-| Storage | Site list, words, lock state in **App Group UserDefaults** on device |
+| Storage | Site list, words, settings in **App Group UserDefaults** on device (tap count is in memory only) |
 | Extension | Builds rule JSON in its temp folder; hands it to Safari |
 | Safari-only binary | Does not link FamilyControls / ManagedSettings |
 

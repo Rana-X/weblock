@@ -202,7 +202,7 @@ struct HomeView: View {
         VStack(alignment: .leading, spacing: 16) {
             if viewModel.isUnlocked {
                 SectionHeader(title: "Unlocked", detail: "\(DurationText.short(viewModel.unlockRemaining)) left")
-                Text(viewModel.isTapWindowOpen ? "One change, then it locks." : "Make your change, then lock.")
+                Text("One change, then it locks.")
                     .textRole(.body)
                     .foregroundStyle(Theme.muted)
                     .wraps()
@@ -225,42 +225,7 @@ struct HomeView: View {
                 }
                 .buttonStyle(.secondary)
                 .accessibilityHint("Opens the tap screen.")
-                cooldownRow
             }
-        }
-    }
-
-    @ViewBuilder
-    private var cooldownRow: some View {
-        switch viewModel.cooldownStatus {
-        case .waiting(let remaining):
-            HStack(alignment: .firstTextBaseline) {
-                Label("\(DurationText.short(remaining)) to wait", systemImage: "hourglass")
-                    .textRole(.body)
-                    .foregroundStyle(Theme.ink)
-                    .wraps()
-                Spacer(minLength: 12)
-                Button("Cancel") { viewModel.cancelCooldown() }
-                    .buttonStyle(.quiet)
-                    .accessibilityLabel("Cancel the 24 hour wait")
-            }
-            .padding(.horizontal, Theme.cardPadding)
-            .padding(.vertical, 6)
-            .background(Theme.surface, in: RoundedRectangle(cornerRadius: Theme.buttonRadius, style: .continuous))
-        case .ready(let expiresIn):
-            Button("Unlock now · \(DurationText.short(expiresIn)) left") { viewModel.claimCooldown() }
-                .buttonStyle(.secondary)
-            Button("Cancel request") { viewModel.cancelCooldown() }
-                .buttonStyle(.quiet)
-                .frame(maxWidth: .infinity)
-        case .none, .expired:
-            Button {
-                viewModel.requestCooldown()
-            } label: {
-                Label("Wait 24 hours", systemImage: "hourglass")
-            }
-            .buttonStyle(.secondary)
-            .accessibilityHint("Starts a 24 hour wait. Then you can unlock.")
         }
     }
 

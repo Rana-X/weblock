@@ -42,18 +42,10 @@ public final class StorageService {
         defaults.set(data, forKey: AppConfiguration.reloadMetadataKey)
     }
 
-    public func loadLockState() -> LockState {
-        guard let data = defaults.data(forKey: AppConfiguration.lockStateKey),
-              let state = try? decoder.decode(LockState.self, from: data) else {
-            return .locked
-        }
-
-        return state
-    }
-
-    public func saveLockState(_ state: LockState) throws {
-        let data = try encoder.encode(state)
-        defaults.set(data, forKey: AppConfiguration.lockStateKey)
+    /// Drops the old 24h-wait lock state saved by earlier builds. Never decoded, so any
+    /// old or corrupt value is harmless; this only tidies the App Group. Safe to call often.
+    public func removeLegacyLockState() {
+        defaults.removeObject(forKey: AppConfiguration.legacyLockStateKey)
     }
 
     /// Raw encoded `FamilyActivitySelection` (kept opaque so the extension and tests

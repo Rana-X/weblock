@@ -77,9 +77,11 @@ final class ScreenTimeService {
             store.shield.webDomainCategories = .specific(selection.categoryTokens)
         }
 
-        // Anti-cheat while locked: can't delete apps (incl. this one), can't fake the clock.
+        // Anti-cheat while locked: can't delete apps (incl. this one).
         store.application.denyAppRemoval = true
-        store.dateAndTime.requireAutomaticDateAndTime = true
+        // No clock lock: the only unlock is 1000 taps (in memory, 2 min), so a clock change
+        // gains nothing. nil also clears the value older dev builds set in this store.
+        store.dateAndTime.requireAutomaticDateAndTime = nil
     }
 
     func clearAll() {

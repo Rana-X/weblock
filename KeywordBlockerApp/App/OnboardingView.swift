@@ -187,7 +187,6 @@ struct OnboardingView: View {
 
             VStack(alignment: .leading, spacing: 16) {
                 fact("hand.tap", "To unlock: tap 1000 times.")
-                fact("hourglass", "Or wait 24 hours.")
                 fact("trash.slash", "While on, apps can't be deleted.")
                 fact("arrow.uturn.backward", "To delete one: unlock, turn off.")
             }
@@ -306,7 +305,6 @@ struct OnboardingView: View {
 
             VStack(alignment: .leading, spacing: 16) {
                 fact("hand.tap", "To unlock: tap 1000 times.")
-                fact("hourglass", "Or wait 24 hours.")
                 fact("safari", "Keep WebLock on in Safari.")
             }
             .riseIn(delay: 0.1)
