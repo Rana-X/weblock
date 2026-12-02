@@ -1,0 +1,191 @@
+[
+  {
+    "action" : {
+      "type" : "block"
+    },
+    "trigger" : {
+      "url-filter" : "^[^:]+://([^/:?#]*\\.)?gaming\\.youtube\\.com\\.?[:/?#]",
+      "url-filter-is-case-sensitive" : false
+    }
+  },
+  {
+    "action" : {
+      "type" : "block"
+    },
+    "trigger" : {
+      "url-filter" : "^[^:]+://([^/:?#]*\\.)?googlevideo\\.com\\.?[:/?#]",
+      "url-filter-is-case-sensitive" : false
+    }
+  },
+  {
+    "action" : {
+      "type" : "block"
+    },
+    "trigger" : {
+      "url-filter" : "^[^:]+://([^/:?#]*\\.)?inv\\.nadeko\\.net\\.?[:/?#]",
+      "url-filter-is-case-sensitive" : false
+    }
+  },
+  {
+    "action" : {
+      "type" : "block"
+    },
+    "trigger" : {
+      "url-filter" : "^[^:]+://([^/:?#]*\\.)?invidious\\.io\\.?[:/?#]",
+      "url-filter-is-case-sensitive" : false
+    }
+  },
+  {
+    "action" : {
+      "type" : "block"
+    },
+    "trigger" : {
+      "url-filter" : "^[^:]+://([^/:?#]*\\.)?invidious\\.nerdvpn\\.de\\.?[:/?#]",
+      "url-filter-is-case-sensitive" : false
+    }
+  },
+  {
+    "action" : {
+      "type" : "block"
+    },
+    "trigger" : {
+      "url-filter" : "^[^:]+://([^/:?#]*\\.)?m\\.youtube\\.com\\.?[:/?#]",
+      "url-filter-is-case-sensitive" : false
+    }
+  },
+  {
+    "action" : {
+      "type" : "block"
+    },
+    "trigger" : {
+      "url-filter" : "^[^:]+://([^/:?#]*\\.)?music\\.youtube\\.com\\.?[:/?#]",
+      "url-filter-is-case-sensitive" : false
+    }
+  },
+  {
+    "action" : {
+      "type" : "block"
+    },
+    "trigger" : {
+      "url-filter" : "^[^:]+://([^/:?#]*\\.)?piped\\.kavin\\.rocks\\.?[:/?#]",
+      "url-filter-is-case-sensitive" : false
+    }
+  },
+  {
+    "action" : {
+      "type" : "block"
+    },
+    "trigger" : {
+      "url-filter" : "^[^:]+://([^/:?#]*\\.)?piped\\.video\\.?[:/?#]",
+      "url-filter-is-case-sensitive" : false
+    }
+  },
+  {
+    "action" : {
+      "type" : "block"
+    },
+    "trigger" : {
+      "url-filter" : "^[^:]+://([^/:?#]*\\.)?studio\\.youtube\\.com\\.?[:/?#]",
+      "url-filter-is-case-sensitive" : false
+    }
+  },
+  {
+    "action" : {
+      "type" : "block"
+    },
+    "trigger" : {
+      "url-filter" : "^[^:]+://([^/:?#]*\\.)?tv\\.youtube\\.com\\.?[:/?#]",
+      "url-filter-is-case-sensitive" : false
+    }
+  },
+  {
+    "action" : {
+      "type" : "block"
+    },
+    "trigger" : {
+      "url-filter" : "^[^:]+://([^/:?#]*\\.)?yewtu\\.be\\.?[:/?#]",
+      "url-filter-is-case-sensitive" : false
+    }
+  },
+  {
+    "action" : {
+      "type" : "block"
+    },
+    "trigger" : {
+      "url-filter" : "^[^:]+://([^/:?#]*\\.)?youtu\\.be\\.?[:/?#]",
+      "url-filter-is-case-sensitive" : false
+    }
+  },
+  {
+    "action" : {
+      "type" : "block"
+    },
+    "trigger" : {
+      "url-filter" : "^[^:]+://([^/:?#]*\\.)?youtube-nocookie\\.com\\.?[:/?#]",
+      "url-filter-is-case-sensitive" : false
+    }
+  },
+  {
+    "action" : {
+      "type" : "block"
+    },
+    "trigger" : {
+      "url-filter" : "^[^:]+://([^/:?#]*\\.)?youtube-ui\\.l\\.google\\.com\\.?[:/?#]",
+      "url-filter-is-case-sensitive" : false
+    }
+  },
+  {
+    "action" : {
+      "type" : "block"
+    },
+    "trigger" : {
+      "url-filter" : "^[^:]+://([^/:?#]*\\.)?youtube\\.com\\.?[:/?#]",
+      "url-filter-is-case-sensitive" : false
+    }
+  },
+  {
+    "action" : {
+      "type" : "block"
+    },
+    "trigger" : {
+      "url-filter" : "^[^:]+://([^/:?#]*\\.)?youtube\\.googleapis\\.com\\.?[:/?#]",
+      "url-filter-is-case-sensitive" : false
+    }
+  },
+  {
+    "action" : {
+      "type" : "block"
+    },
+    "trigger" : {
+      "url-filter" : "^[^:]+://([^/:?#]*\\.)?youtubei\\.googleapis\\.com\\.?[:/?#]",
+      "url-filter-is-case-sensitive" : false
+    }
+  },
+  {
+    "action" : {
+      "type" : "block"
+    },
+    "trigger" : {
+      "url-filter" : "^[^:]+://([^/:?#]*\\.)?youtubekids\\.com\\.?[:/?#]",
+      "url-filter-is-case-sensitive" : false
+    }
+  },
+  {
+    "action" : {
+      "type" : "block"
+    },
+    "trigger" : {
+      "url-filter" : "^[^:]+://([^/:?#]*\\.)?yt3\\.ggpht\\.com\\.?[:/?#]",
+      "url-filter-is-case-sensitive" : false
+    }
+  },
+  {
+    "action" : {
+      "type" : "block"
+    },
+    "trigger" : {
+      "url-filter" : "^[^:]+://([^/:?#]*\\.)?ytimg\\.com\\.?[:/?#]",
+      "url-filter-is-case-sensitive" : false
+    }
+  }
+]

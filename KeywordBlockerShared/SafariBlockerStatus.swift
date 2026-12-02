@@ -35,6 +35,18 @@ public enum SafariBlockerStatus: Equatable, Sendable {
             : "Settings → Safari → Extensions → WebLock → Allow Extension"
     }
 
+    /// Safari Profiles (iOS 17+): extensions are on/off per profile, and iOS reports
+    /// "on" when any profile has WebLock on, so the profile in use may still be off.
+    public static let profilesGuidance =
+        "Using Safari Profiles? Turn WebLock on in each profile: Settings → Apps → Safari → Profiles."
+
+    /// YouTube links (universal links) open the YouTube app, which Safari rules never see.
+    public static let youTubeAppGuidance =
+        "Tip: delete the YouTube app. It opens YouTube links outside Safari."
+
+    /// Calm extra lines under the Home status (Safari-only build).
+    public static let guidanceLines = [profilesGuidance, youTubeAppGuidance]
+
     /// Home status card copy for the Safari-only build.
     /// Never claims "all browsers" or "everywhere": only Safari is covered.
     public struct HomeCopy: Equatable, Sendable {

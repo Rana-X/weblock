@@ -67,7 +67,7 @@ struct WebKitRuleCompileTests {
 
         let data = ContentBlockerRules.jsonData(storage: storage)
         let rules = try #require(try JSONSerialization.jsonObject(with: data) as? [[String: Any]])
-        #expect(rules.count == AppConfiguration.defaultBlockedDomains.count * 2)
+        #expect(rules.count == AppConfiguration.defaultBlockedDomains.count)
         let error = await compile(data)
         #expect(error == nil)
     }
@@ -82,7 +82,27 @@ struct WebKitRuleCompileTests {
 
         let data = ContentBlockerRules.jsonData(storage: storage)
         let rules = try #require(try JSONSerialization.jsonObject(with: data) as? [[String: Any]])
-        #expect(rules.count == AppConfiguration.defaultBlockedDomains.count * 2)
+        #expect(rules.count == AppConfiguration.defaultBlockedDomains.count)
+        let error = await compile(data)
+        #expect(error == nil)
+    }
+
+    @Test
+    func trailingDotHostPatternCompiles() async throws {
+        // The host rule allows an optional trailing dot (`youtube.com.`). `?` after an
+        // escaped `.` must be in WebKit's regex subset, or the whole list is dropped.
+        let data = try BlockRuleCompiler().compileJSONData(from: .defaultValue)
+        let json = String(decoding: data, as: UTF8.self)
+        #expect(json.contains(#"youtube\\.com\\.?[:/?#]"#))
+        #expect(!json.contains("if-domain"), "the .* + if-domain rule is gone (WebKit bug 266328)")
+        let error = await compile(data)
+        #expect(error == nil)
+    }
+
+    @Test
+    func bundledFallbackListCompiles() async throws {
+        // What the extension hands Safari when anything fails. Must always compile.
+        let data = try Data(contentsOf: BundledFallbackListTests.sourceFileURL)
         let error = await compile(data)
         #expect(error == nil)
     }

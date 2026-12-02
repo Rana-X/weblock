@@ -306,6 +306,8 @@ struct OnboardingView: View {
             VStack(alignment: .leading, spacing: 16) {
                 fact("hand.tap", "To unlock: tap 1000 times.")
                 fact("safari", "Keep WebLock on in Safari.")
+                fact("person.2", SafariBlockerStatus.profilesGuidance)
+                fact("trash", SafariBlockerStatus.youTubeAppGuidance)
             }
             .riseIn(delay: 0.1)
         }
