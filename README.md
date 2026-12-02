@@ -1,6 +1,8 @@
 # KeywordBlocker
 
-Minimal iPhone Safari blocker built with SwiftUI plus a Safari Content Blocker extension.
+iPhone blocker for YouTube (and any site you add). Uses Screen Time (FamilyControls + ManagedSettings) to block sites in **every browser** and shield the YouTube app, plus a Safari Content Blocker as an extra layer.
+
+See `REBUILD_NOTES.md` (architecture, bypasses), `APP_STORE_RELEASE.md`, `ENTITLEMENT_REQUEST.md`.
 
 ## What it does
 
@@ -8,7 +10,8 @@ Minimal iPhone Safari blocker built with SwiftUI plus a Safari Content Blocker e
 - Blocks URLs and search queries containing keywords you add.
 - Stores everything locally on the device.
 - Uses no login, backend, or cloud sync.
-- Works only in Safari and does not affect other apps.
+- Blocks in every browser (Screen Time) and shields picked apps.
+- Removing a site or turning off needs **1000 taps** on a jumping Disable button. No other way to unlock.
 - Keeps using the saved rules after you close the app.
 
 ## Project layout
@@ -31,9 +34,9 @@ Minimal iPhone Safari blocker built with SwiftUI plus a Safari Content Blocker e
 4. Open `KeywordBlocker.xcodeproj` in Xcode.
 5. In Xcode, set your Apple team for the app and extension targets.
 6. Verify the bundle IDs and App Group if you want to customize them:
-   - App bundle ID: `com.ranax.KeywordBlockerApp`
-   - Extension bundle ID: `com.ranax.KeywordBlockerApp.BlockerExtension`
-   - App Group: `group.com.ranax.KeywordBlocker.shared`
+   - App bundle ID: `com.ranax.weblock.BlockerExtension` (live App Store app "WebLock Focus Blocker")
+   - Extension bundle ID: `com.ranax.weblock.BlockerExtension.ContentBlocker`
+   - App Group: `group.com.ranax.weblock.shared`
    - If you change the extension bundle ID, also update `AppConfiguration.blockerExtensionIdentifier`.
 7. The project targets `iOS 17+` and is intended to run smoothly on iPhone 13 and newer.
 8. Build to your iPhone, then enable the blocker in:

@@ -38,9 +38,10 @@ struct BlockRuleCompilerTests {
 
         let rules = compiler.compileRules(from: settings)
 
-        #expect(rules.count == 2)
+        #expect(rules.count == 3)
         #expect(rules[0].trigger.ifDomain == ["netflix.com", "*netflix.com"])
-        #expect(rules[1].trigger.urlFilter == "anime")
+        #expect(rules[1].trigger.urlFilter == compiler.hostPattern(for: "netflix.com"))
+        #expect(rules[2].trigger.urlFilter == "anime")
     }
 
     @Test
@@ -60,12 +61,13 @@ struct BlockRuleCompilerTests {
         )
 
         let rules = compiler.compileRules(from: settings)
-        #expect(rules.count == 2)
+        #expect(rules.count == 3)
         #expect(rules[0].trigger.urlFilter == ".*")
         #expect(rules[0].trigger.ifDomain == ["youtube.com", "*youtube.com"])
         #expect(rules[0].trigger.resourceType == ["document"])
-        #expect(rules[1].trigger.urlFilter == #"movie(?:%20|\+|\s|[-_])+reviews"#)
-        #expect(rules[1].trigger.resourceType == ["document"])
+        #expect(rules[1].trigger.resourceType == nil)
+        #expect(rules[2].trigger.urlFilter == #"movie(?:%20|\+|\s|[-_])+reviews"#)
+        #expect(rules[2].trigger.resourceType == ["document"])
     }
 
     @Test

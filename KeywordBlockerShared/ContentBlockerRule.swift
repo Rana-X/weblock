@@ -4,7 +4,7 @@ public struct ContentBlockerRule: Encodable, Equatable {
     public struct Trigger: Encodable, Equatable {
         public let urlFilter: String
         public let ifDomain: [String]?
-        public let resourceType: [String]
+        public let resourceType: [String]?
         public let urlFilterIsCaseSensitive: Bool
 
         enum CodingKeys: String, CodingKey {
@@ -17,7 +17,7 @@ public struct ContentBlockerRule: Encodable, Equatable {
         public init(
             urlFilter: String,
             ifDomain: [String]? = nil,
-            resourceType: [String] = ["document"],
+            resourceType: [String]? = ["document"],
             urlFilterIsCaseSensitive: Bool = false
         ) {
             self.urlFilter = urlFilter

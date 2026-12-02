@@ -9,13 +9,25 @@ public struct BlockRuleCompiler {
             return []
         }
 
-        let domainRules = normalized.blockedDomains.map { domain in
-            ContentBlockerRule(
-                trigger: .init(
-                    urlFilter: ".*",
-                    ifDomain: [domain, "*\(domain)"]
-                )
-            )
+        // Two rules per domain:
+        //  1. Any page whose top-level site is the domain (or a subdomain) is blocked.
+        //  2. Any request of any type to the domain or a subdomain is blocked
+        //     (catches embeds, iframes, video streams, thumbnails on other sites).
+        let domainRules = normalized.blockedDomains.flatMap { domain in
+            [
+                ContentBlockerRule(
+                    trigger: .init(
+                        urlFilter: ".*",
+                        ifDomain: [domain, "*\(domain)"]
+                    )
+                ),
+                ContentBlockerRule(
+                    trigger: .init(
+                        urlFilter: hostPattern(for: domain),
+                        resourceType: nil
+                    )
+                ),
+            ]
         }
 
         let keywordRules = normalized.blockedKeywords.map { keyword in
@@ -33,6 +45,14 @@ public struct BlockRuleCompiler {
         let encoder = JSONEncoder()
         encoder.outputFormatting = [.prettyPrinted, .sortedKeys, .withoutEscapingSlashes]
         return try encoder.encode(compileRules(from: settings))
+    }
+
+    /// Matches `scheme://domain` and `scheme://anything.domain`, followed by `/`, `:`, `?` or `#`.
+    /// WebKit content-blocker regex has no `|`, so the end-of-host check is one character class.
+    /// WebKit always gives a path (`https://youtube.com/`), so a trailing `/` is present.
+    public func hostPattern(for domain: String) -> String {
+        let escaped = NSRegularExpression.escapedPattern(for: domain)
+        return "^[^:]+://([^/:?#]*\\.)?\(escaped)[:/?#]"
     }
 
     public func keywordPattern(for keyword: String) -> String {

@@ -4,7 +4,7 @@
 <dict>
     <key>com.apple.security.application-groups</key>
     <array>
-        <string>group.com.ranax.KeywordBlocker.shared</string>
+        <string>group.com.ranax.weblock.shared</string>
     </array>
 </dict>
 </plist>

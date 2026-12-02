@@ -1,0 +1,121 @@
+# Rebuild notes — Screen Time blocker
+
+## Two variants, one codebase (added 2026-12-01)
+
+| Config | Swift condition | Entitlements | Ships |
+|---|---|---|---|
+| **Release** (default, scheme `KeywordBlockerApp`) | none | `KeywordBlockerApp-Safari.entitlements` (App Group only) | **Now** — Safari-only |
+| **Release-ScreenTime** (scheme `KeywordBlockerApp-ScreenTime`) | `SCREEN_TIME` | `KeywordBlockerApp.entitlements` (+ Family Controls) | After Apple approves Family Controls (Distribution) |
+| Debug | `DEBUG SCREEN_TIME` | Family Controls | Dev / Simulator |
+
+- All FamilyControls / ManagedSettings code is behind `#if SCREEN_TIME` (`ScreenTimeService`, picker, shields, `denyAppRemoval`, Screen Time onboarding, Apps section). Safari-only binary does not link either framework.
+- Switch lives in `scripts/generate_xcodeproj.rb` (`VARIANT_SETTINGS`); `AppVariant.hasScreenTime` in Swift.
+- **Safari-only behavior:** content blocker from the same list (21 defaults + user sites, same 50 cap), 1000-tap unlock unchanged.
+  - Onboarding: 1 step "Turn on WebLock in Safari" → tip. Live chip "Safari: On/Off" (`SFContentBlockerManager.getStateOfContentBlocker`), re-checked on every foreground + "Check again".
+  - Path (Apple iPhone User Guide, iOS 27): **Settings → Apps → Safari → Extensions → WebLock → Allow Extension**. iOS 17: Settings → Safari → Extensions → …
+  - Home: "Protected in Safari" / "Turn on in Safari". Chip "21 sites · Safari". Line: "Chrome and app blocking come soon." Never says "all browsers" / "everywhere".
+  - Status mapping is pure + tested: `KeywordBlockerShared/SafariBlockerStatus.swift`.
+- **Ship Safari-only now:** Product → Archive with scheme **KeywordBlockerApp** (Release). See APP_STORE_RELEASE.md.
+- **Switch after approval:** archive scheme **KeywordBlockerApp-ScreenTime**, bump `BUILD_NUMBER` (and version, e.g. 1.2.0) in the generator, regenerate.
+- Safari-only Debug (screenshots/tests): add `SWIFT_ACTIVE_COMPILATION_CONDITIONS=DEBUG` to `xcodebuild`.
+- Screenshots: `brand/screens/ios-safari-onboarding.png`, `ios-safari-home.png`.
+
+## Bundle IDs (update to live app)
+- Live app: **WebLock Focus Blocker** v1.0.1, id6762103160, bundle **`com.ranax.weblock.BlockerExtension`** (found via iTunes search; `com.ranax.KeywordBlockerApp` returned 0 results).
+- This build uses the live ID, so it ships as an **update**. Version 1.1.0 > 1.0.1, build 4.
+
+| Target | Bundle ID |
+|---|---|
+| App | `com.ranax.weblock.BlockerExtension` |
+| Safari content blocker | `com.ranax.weblock.BlockerExtension.ContentBlocker` |
+| Tests | `com.ranax.weblock.BlockerExtension.Tests` |
+| App Group | `group.com.ranax.weblock.shared` |
+| ManagedSettings store | `com.ranax.weblock.main` |
+
+- **Unverified:** the live 1.0.1's team and App Group. Confirm team PN9G8W86X6 in App Store Connect (see APP_STORE_RELEASE.md).
+- 1.1.0 min iOS is 17 (live was 15). iOS 15/16 users won't get the update.
+
+## Architecture
+
+| Layer | What | Where |
+|---|---|---|
+| Screen Time web filter | `webContent.blockedByFilter = .specific(domains)`, all browsers, max 50 | `ScreenTimeService.apply` |
+| App shield | `shield.applications` / `webDomains` / categories from `FamilyActivityPicker` | same |
+| Anti-delete | `application.denyAppRemoval = true` while on | same |
+| Safari extra layer | content blocker, 2 rules/domain (`if-domain` page rule + host regex for all resource types) | `BlockRuleCompiler` |
+| Lock | tap **Disable** 1000× → 2-min / one-change window. Only unlock path. | `TapUnlock`, `TapUnlockView` |
+| Storage | settings, lock state, picker selection (JSON) in App Group defaults | `StorageService` |
+
+- **Free:** add site, add word, add app, turn ON.
+- **Needs unlock:** remove site/word/app, turn OFF.
+- **1000 taps** (no friend needed):
+  - Big red **Disable** button jumps to a random spot after every tap.
+  - Tap counts only if ≥ **250 ms** since last counted tap.
+  - No tap for > **10 s** or app goes to background → count back to **0**.
+  - At 1000 → **2-min window**, closes after **one change** or time-out. ManagedSettings re-applied on close.
+  - In memory only. Relaunch = 0. Logic is pure (`TapUnlock`, injected clock + RNG).
+- **24h wait removed (build 4).** Taps are the only unlock. `LockState` type + tests deleted.
+  - Old saved value (App Group key `LockState`) is never decoded; `StorageService.removeLegacyLockState()` deletes it on launch. Tested (valid + corrupt blobs).
+  - `dateAndTime.requireAutomaticDateAndTime` dropped: tap window is in memory, 2 min, so a clock change gains nothing. `apply` sets it to `nil` to clear old dev-build values.
+- Clock set backwards → open tap window closes.
+- Friend passcode removed (never shipped). Dev installs may keep an orphan Keychain item `…friend-passcode`; harmless, unused.
+- Re-applies all ManagedSettings (filter, YouTube shield, `denyAppRemoval`) on launch, foreground (`scenePhase == .active`), tap-window close/use, Lock now.
+- **Default list: 21 domains** (YouTube hosts + mirrors: yewtu.be, invidious.io, piped.video, piped.kavin.rocks, inv.nadeko.net, invidious.nerdvpn.de, …). UI shows slots left (29).
+- Onboarding: Screen Time → pick apps → **Block now** (blocking ON immediately) → tip screen. No skippable start step.
+- Nothing is enforced until onboarding finishes.
+- One named store: `com.ranax.weblock.main`. Turn off = `clearAllSettings()`.
+
+## API facts checked in SDK (iOS 27.2)
+- Signature: `case specific(_: Set<WebDomain>)`. SDK doc: "The policy blocks the specified domains. Your app can block up to 50 web domains at once." **We use this.**
+- **Subdomains: not stated** in SDK docs (swiftinterface + swiftdoc checked). So `DomainListEditor.filterDomains` adds a `www.` variant for each bare domain, only in spare slots (user sites win). `m.youtube.com` is in the default list. Verify on device whether e.g. `music.youtube.com` is blocked by `youtube.com` alone.
+- `.auto(domains, except:)` also blocks your domains but forces Apple's adult filter on. Not used.
+- Any filter policy ≠ `.none` disables Safari Private Browsing (good: one less bypass).
+- `AuthorizationStatus.approvedWithDataAccess` (iOS 26.4+) treated as approved.
+
+## Simulator
+- Auth prompt appears, but needs device passcode; denial path shows a message. No crash.
+- Picker is disabled until authorized.
+
+## Remaining bypasses
+
+| Bypass | Status | Fix |
+|---|---|---|
+| Settings → Screen Time → revoke app's access | **Open** (main bypass) | Friend sets Screen Time passcode (Lock Screen Time Settings). Shown in onboarding tip + home. |
+| Turn off Screen Time entirely | Open | Same Screen Time passcode (set by a friend). |
+| VPN / proxy / DNS tricks | Partial | Screen Time filter is on-device; VPN doesn't usually beat it, but alt front-ends (Invidious, Piped, NewPipe mirrors) are different domains. Add them to the list. |
+| Other domains (invidious, yewtu.be, piped.video, y2mate…) | Partial | Main mirrors in default list. New instances appear often; add each (50 cap). |
+| Desktop-site toggle / YouTube in other apps' web views (Google app, Reddit, Discord embeds) | Partial | Web filter covers WebKit views system-wide; `googlevideo.com` + `ytimg.com` kill streams/thumbnails. In-app players using native code can slip. Shield those apps. |
+| YouTube via Google app search results | Partial | Shield Google app or add google.com. |
+| Another device / computer | Open | Out of scope. |
+| Factory reset | Open | Out of scope. |
+| Reinstall app | Blocked | `denyAppRemoval`. |
+| Change clock to stretch the tap window | Blocked | Backward clock closes the window; forward only shortens it. |
+| Edit App Group storage | Blocked | Not reachable without jailbreak. |
+| Just tap 1000 times | By design | Friction only (~4+ min of steady taps). The urge usually passes first. |
+| Non-WebKit browsers (EU alt engines) | Unknown | Screen Time filter should still apply; verify on device. |
+
+## Tests
+- 50 tests / 7 suites (Swift Testing). Green in `swift test` and `xcodebuild test` (Debug). Covers: Safari blocker status mapping, normalization, 50-cap, tap unlock (count, 250 ms floor, 10 s reset, background reset, window at 1000, 2-min expiry, one action, button bounds), www. filter variants, legacy lock-state cleanup, content-blocker JSON + regex.
+- Run: `swift test` (macOS) or `xcodebuild test -scheme KeywordBlockerApp -destination 'platform=iOS Simulator,name=iPhone 17'`.
+
+## Regenerate project
+- `bundle install --path vendor/bundle && bundle exec ruby scripts/generate_xcodeproj.rb`
+- Team, version (1.1.0), build (4), capabilities are set in that script.
+
+## Device build (2026-12-01)
+- `xcodebuild -destination 'generic/platform=iOS'` (signed, no `-allowProvisioningUpdates`): **BUILD FAILED** — signing only.
+- Exact errors:
+  - `Provisioning profile "iOS Team Provisioning Profile: *" doesn't include the App Groups capability.` (app + extension)
+  - `Provisioning profile "iOS Team Provisioning Profile: *" doesn't include the Family Controls (Development) capability.` (app)
+  - `Provisioning profile "iOS Team Provisioning Profile: *" doesn't support the group.com.ranax.KeywordBlocker.shared App Group.` (app + extension) — run was before the ID switch; expect the same errors with the new IDs until Xcode registers them.
+- Cause: App IDs / App Group not registered on the team; only the wildcard profile exists locally.
+- Fix: sign into Xcode (APP_STORE_RELEASE.md §1) and let Xcode register them.
+- Same build with `CODE_SIGNING_ALLOWED=NO`: **compiles OK** for arm64 (compile check only, not shippable).
+
+## Design (2026-12-01 redesign)
+- Source of truth: `brand/DESIGN.md`. Design system: `KeywordBlockerApp/App/Theme.swift` (light/dark tokens, type roles, button styles, card, `LockGlyph` drawn from `brand/make_icons.swift`).
+- App icon: single 1024 universal (`brand/icon-ios-1024.png`, alpha flattened). `scripts/generate_app_icon.swift` is the old icon; don't run it.
+- Home: status hero → unlock (1000 taps) → sites → apps → words. Status + tips + about moved to a Settings sheet (gear).
+- Locked "Remove" opens the tap screen. Remove still guarded in the view model.
+- DEBUG-only launch args (compiled out of Release): `-demoHome`, `-demoTap` (412 taps), `-demoOnboarding`, `-demoScrollBottom`. Demo uses its own defaults suite and never touches Screen Time.
+- Screenshots: `brand/screens/ios-*.png`.

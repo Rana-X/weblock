@@ -1,0 +1,57 @@
+import Foundation
+
+/// What the Safari content blocker looks like to the user.
+/// Built from `SFContentBlockerManager.getStateOfContentBlocker` (`nil` = lookup failed).
+/// Pure, so it can be tested without Safari.
+public enum SafariBlockerStatus: Equatable, Sendable {
+    case on
+    case off
+    case unknown
+
+    public init(isEnabled: Bool?) {
+        switch isEnabled {
+        case .some(true): self = .on
+        case .some(false): self = .off
+        case .none: self = .unknown
+        }
+    }
+
+    /// Short state word for chips and rows.
+    public var label: String {
+        switch self {
+        case .on: return "On"
+        case .off: return "Off"
+        case .unknown: return "Not sure"
+        }
+    }
+
+    public var isOn: Bool { self == .on }
+
+    /// Exact path to the switch (Apple iPhone User Guide, iOS 27: Apps > Safari > Extensions > Allow Extension).
+    /// iOS 18+ moved Safari under Settings → Apps; iOS 17 has it at the top level.
+    public static func settingsPath(iOSMajorVersion: Int) -> String {
+        iOSMajorVersion >= 18
+            ? "Settings → Apps → Safari → Extensions → WebLock → Allow Extension"
+            : "Settings → Safari → Extensions → WebLock → Allow Extension"
+    }
+
+    /// Home status card copy for the Safari-only build.
+    /// Never claims "all browsers" or "everywhere": only Safari is covered.
+    public struct HomeCopy: Equatable, Sendable {
+        public let title: String
+        public let detail: String
+        public let isProtected: Bool
+    }
+
+    public func homeCopy(isBlockingEnabled: Bool) -> HomeCopy {
+        guard isBlockingEnabled else {
+            return HomeCopy(title: "Paused", detail: "Nothing is blocked right now.", isProtected: false)
+        }
+        switch self {
+        case .on:
+            return HomeCopy(title: "Protected in Safari", detail: "YouTube is blocked in Safari.", isProtected: true)
+        case .off, .unknown:
+            return HomeCopy(title: "Turn on in Safari", detail: "One switch in Settings. Then it works.", isProtected: false)
+        }
+    }
+}

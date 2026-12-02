@@ -1,29 +1,62 @@
 import Combine
+import CoreGraphics
+#if SCREEN_TIME
+import FamilyControls
+#endif
 import Foundation
 
 @MainActor
 final class BlockerViewModel: ObservableObject {
-    @Published var isBlockingEnabled: Bool
-    @Published var blockedDomains: [String]
-    @Published var blockedKeywords: [String]
+    // Saved blocking state
+    @Published private(set) var isBlockingEnabled: Bool
+    @Published private(set) var blockedDomains: [String]
+    @Published private(set) var blockedKeywords: [String]
+    #if SCREEN_TIME
+    @Published private(set) var appSelection: FamilyActivitySelection
+    #endif
+
+    // Lock
+    /// "Tap Disable 1000 times" unlock. In memory only: a relaunch starts from 0.
+    @Published private(set) var tapUnlock: TapUnlock
+    @Published private(set) var now = Date()
+
+    #if SCREEN_TIME
+    // Screen Time
+    @Published private(set) var isScreenTimeAuthorized = false
+    @Published private(set) var screenTimeStatusText = ""
+    @Published private(set) var screenTimeError: String?
+    #endif
+
+    // Onboarding
+    @Published private(set) var isOnboardingComplete: Bool
+    /// Blocking is already on; the last setup screen (the tip) is still showing.
+    @Published var isShowingSetupTip = false
+
+    // Input + feedback
     @Published var newDomain = ""
     @Published var newKeyword = ""
-    @Published var transientMessage: String?
-    @Published private(set) var isReloading = false
-    @Published private(set) var isReloadScheduled = false
-    @Published private(set) var isCheckingExtensionState = false
+    @Published var message: String?
+
+    // Safari extension
     @Published private(set) var extensionIsEnabled: Bool?
-    @Published private(set) var extensionStateErrorMessage: String?
-    @Published private(set) var lastSuccessfulReloadAt: Date?
     @Published private(set) var lastReloadErrorMessage: String?
 
     private let storageService: StorageService
+    #if SCREEN_TIME
+    private let screenTime: ScreenTimeService
+    #endif
     private let reloadAction: () async throws -> Void
     private let stateLookupAction: () async throws -> Bool
     private var scheduledReloadTask: Task<Void, Never>?
 
+    #if DEBUG && SCREEN_TIME
+    /// DEBUG only: fake "Screen Time approved" so screens can be shot in the Simulator.
+    private var isDemo = false
+    #endif
+
     init(
         storageService: StorageService = StorageService(),
+        tapUnlock: TapUnlock = TapUnlock(),
         reloadAction: @escaping () async throws -> Void = {
             try await BlockerReloadService.reloadContentBlocker()
         },
@@ -32,194 +65,333 @@ final class BlockerViewModel: ObservableObject {
         }
     ) {
         self.storageService = storageService
+        self.tapUnlock = tapUnlock
+        #if SCREEN_TIME
+        self.screenTime = ScreenTimeService()
+        #endif
         self.reloadAction = reloadAction
         self.stateLookupAction = stateLookupAction
 
-        let initialSettings = storageService.load()
-        let reloadMetadata = storageService.loadReloadMetadata()
-        self.isBlockingEnabled = initialSettings.isBlockingEnabled
-        self.blockedDomains = initialSettings.blockedDomains
-        self.blockedKeywords = initialSettings.blockedKeywords
-        self.transientMessage = Self.loadedMessage(for: initialSettings)
-        self.extensionIsEnabled = reloadMetadata.lastKnownExtensionEnabled
-        self.lastSuccessfulReloadAt = reloadMetadata.lastSuccessfulReloadAt
-        self.lastReloadErrorMessage = reloadMetadata.lastReloadErrorMessage
+        let settings = storageService.load()
+        isBlockingEnabled = settings.isBlockingEnabled
+        blockedDomains = DomainListEditor.clamped(settings.blockedDomains)
+        blockedKeywords = settings.blockedKeywords
+        #if SCREEN_TIME
+        appSelection = AppSelectionCodec.decode(storageService.loadAppSelectionData())
+        #endif
+        storageService.removeLegacyLockState()
+        isOnboardingComplete = storageService.isOnboardingComplete
+        extensionIsEnabled = storageService.loadReloadMetadata().lastKnownExtensionEnabled
+        #if SCREEN_TIME
+        refreshScreenTimeStatus()
+        #endif
     }
 
-    func setBlockingEnabled(_ enabled: Bool) {
-        isBlockingEnabled = enabled
-        transientMessage = enabled
-            ? "Blocking turned on. Safari will refresh automatically."
-            : "Blocking turned off. Your saved list stays on this iPhone."
-        persistAndScheduleReload()
+    // MARK: - Derived
+
+    /// The only unlock: 1000 taps open a 2-min, one-action window.
+    var isUnlocked: Bool { tapUnlock.isWindowOpen }
+    var isTapWindowOpen: Bool { tapUnlock.isWindowOpen }
+    var unlockRemaining: TimeInterval { tapUnlock.windowRemaining }
+    var tapCount: Int { tapUnlock.count }
+    var tapTarget: Int { tapUnlock.target }
+    var domainCountText: String {
+        "\(blockedDomains.count) of \(AppConfiguration.maxBlockedDomains) · \(DomainListEditor.slotsLeft(blockedDomains)) left"
+    }
+    var isAtDomainCap: Bool { blockedDomains.count >= AppConfiguration.maxBlockedDomains }
+    var domainCapText: String {
+        #if SCREEN_TIME
+        return "Full. iOS allows \(AppConfiguration.maxBlockedDomains) sites."
+        #else
+        return "Full. Up to \(AppConfiguration.maxBlockedDomains) sites."
+        #endif
     }
 
-    func addDomain() {
-        guard let normalized = BlockInputNormalizer.normalizeDomain(newDomain) else {
-            transientMessage = "Enter a valid website like netflix.com."
-            return
-        }
+    #if SCREEN_TIME
+    var blockedAppCount: Int { appSelection.applicationTokens.count + appSelection.categoryTokens.count }
+    var isSimulator: Bool { ScreenTimeService.isSimulator }
 
-        guard !blockedDomains.contains(normalized) else {
-            transientMessage = "\(normalized) is already blocked."
-            newDomain = ""
-            return
-        }
-
-        blockedDomains.append(normalized)
-        blockedDomains.sort()
-        newDomain = ""
-        transientMessage = "Added \(normalized). Safari will refresh automatically."
-        persistAndScheduleReload()
-    }
-
-    func addKeyword() {
-        guard let normalized = BlockInputNormalizer.normalizeKeyword(newKeyword) else {
-            transientMessage = "Enter a keyword or phrase to block."
-            return
-        }
-
-        guard !blockedKeywords.contains(normalized) else {
-            transientMessage = "\"\(normalized)\" is already blocked."
-            newKeyword = ""
-            return
-        }
-
-        blockedKeywords.append(normalized)
-        blockedKeywords.sort()
-        newKeyword = ""
-        transientMessage = "Added keyword \"\(normalized)\". Safari will refresh automatically."
-        persistAndScheduleReload()
-    }
-
-    func deleteDomains(at offsets: IndexSet) {
-        for offset in offsets.sorted(by: >) {
-            blockedDomains.remove(at: offset)
-        }
-        transientMessage = "Removed website. Safari will refresh automatically."
-        persistAndScheduleReload()
-    }
-
-    func deleteKeywords(at offsets: IndexSet) {
-        for offset in offsets.sorted(by: >) {
-            blockedKeywords.remove(at: offset)
-        }
-        transientMessage = "Removed keyword. Safari will refresh automatically."
-        persistAndScheduleReload()
-    }
-
-    var statusIconName: String {
-        if isCheckingExtensionState {
-            return "arrow.triangle.2.circlepath"
-        }
-
-        if extensionIsEnabled == false {
-            return "shield.slash"
-        }
-
-        if !isBlockingEnabled {
-            return "hand.raised"
-        }
-
-        if lastReloadErrorMessage != nil {
-            return "exclamationmark.shield"
-        }
-
-        return "checkmark.shield.fill"
-    }
+    /// Blocking is on and actually enforced.
+    var isProtected: Bool { isBlockingEnabled && isScreenTimeAuthorized }
 
     var statusTitle: String {
-        if isCheckingExtensionState {
-            return "Checking Safari status"
-        }
-
-        if extensionIsEnabled == false {
-            return "Enable the Safari extension"
-        }
-
-        if !isBlockingEnabled {
-            return "Blocking is paused"
-        }
-
-        if lastReloadErrorMessage != nil {
-            return "Saved locally, Safari needs a retry"
-        }
-
-        return "Blocking is active in Safari"
+        if !isBlockingEnabled { return "Paused" }
+        if !isScreenTimeAuthorized { return "Almost there" }
+        return "Protected"
     }
 
     var statusDetail: String {
-        if let extensionStateErrorMessage {
-            return extensionStateErrorMessage
+        if !isBlockingEnabled { return "Nothing is blocked right now." }
+        if !isScreenTimeAuthorized {
+            return isSimulator
+                ? ScreenTimeService.simulatorMessage
+                : "Only Safari is blocked for now."
         }
-
-        if extensionIsEnabled == false {
-            return "Open Settings > Apps > Safari > Extensions and turn on Keyword Blocker."
-        }
-
-        if !isBlockingEnabled {
-            return "Your rules stay saved on this iPhone, but Safari will not block anything until you turn blocking back on."
-        }
-
-        if let lastReloadErrorMessage {
-            return "Your latest changes are saved on this iPhone, but Safari could not reload them yet: \(lastReloadErrorMessage)"
-        }
-
-        if let lastSuccessfulReloadAt {
-            return "Safari is using your saved rules. Last updated \(Self.statusDateFormatter.localizedString(for: lastSuccessfulReloadAt, relativeTo: .now))."
-        }
-
-        return "Add websites or keywords and Safari will update automatically."
+        return "YouTube is blocked everywhere."
     }
 
-    var runtimeFootnote: String {
-        "Saved only on this iPhone. Affects Safari only. Keeps working after you close the app."
+    var statusIcon: String {
+        if !isBlockingEnabled { return "pause.circle.fill" }
+        if !isScreenTimeAuthorized { return "exclamationmark.triangle.fill" }
+        return "lock.shield.fill"
+    }
+    #else
+    // Safari-only build: status comes from the Safari content blocker switch.
+    private var safariHomeCopy: SafariBlockerStatus.HomeCopy {
+        safariStatus.homeCopy(isBlockingEnabled: isBlockingEnabled)
     }
 
-    var showsSetupInstructions: Bool {
-        extensionIsEnabled == false
+    /// Blocking is on and the Safari switch is on.
+    var isProtected: Bool { safariHomeCopy.isProtected }
+    var statusTitle: String { safariHomeCopy.title }
+    var statusDetail: String { safariHomeCopy.detail }
+    #endif
+
+    // MARK: - Lifecycle
+
+    /// Called on launch and every time the app comes to the front.
+    /// Re-applies everything so nothing can drift.
+    func refreshAll() async {
+        tick()
+        let settings = storageService.load()
+        isBlockingEnabled = settings.isBlockingEnabled
+        blockedDomains = DomainListEditor.clamped(settings.blockedDomains)
+        blockedKeywords = settings.blockedKeywords
+        #if SCREEN_TIME
+        appSelection = AppSelectionCodec.decode(storageService.loadAppSelectionData())
+        refreshScreenTimeStatus()
+        #endif
+        applyScreenTime()
+        await performReload()
     }
 
-    var canRetryReload: Bool {
-        lastReloadErrorMessage != nil
-    }
-
-    var showsActivityIndicator: Bool {
-        isReloadScheduled || isReloading || isCheckingExtensionState
-    }
-
-    var activityText: String {
-        if isCheckingExtensionState {
-            return "Checking Safari extension..."
+    func tick() {
+        now = Date()
+        if tapUnlock.expireIfNeeded() {
+            // 2 min ran out. Lock again and push the full block back to iOS.
+            applyScreenTime()
+            message = "Locked again."
         }
-
-        if isReloading {
-            return "Updating Safari rules..."
-        }
-
-        return "Saving your changes..."
     }
 
-    func refreshRuntimeState() async {
-        isCheckingExtensionState = true
-        defer { isCheckingExtensionState = false }
+    /// App went to the background: tap progress is lost.
+    func appDidEnterBackground() {
+        tapUnlock.appDidEnterBackground()
+    }
 
+    // MARK: - Screen Time
+
+    #if SCREEN_TIME
+    func requestScreenTimeAccess() async -> Bool {
+        screenTimeError = nil
+        do {
+            try await screenTime.requestAuthorization()
+        } catch {
+            screenTimeError = error.localizedDescription
+        }
+        refreshScreenTimeStatus()
+        applyScreenTime()
+        return isScreenTimeAuthorized
+    }
+
+    private func refreshScreenTimeStatus() {
+        isScreenTimeAuthorized = screenTime.isAuthorized
+        screenTimeStatusText = isSimulator ? "Simulator: not available" : screenTime.statusText
+        #if DEBUG
+        if isDemo {
+            isScreenTimeAuthorized = true
+            screenTimeStatusText = "On"
+        }
+        #endif
+    }
+
+    #endif
+
+    /// Pushes the block to Screen Time. No-op in the Safari-only build
+    /// (Safari reads the saved list through the content blocker instead).
+    private func applyScreenTime() {
+        #if SCREEN_TIME
+        #if DEBUG
+        if isDemo { return } // Demo data never touches real Screen Time.
+        #endif
+        // Nothing is enforced until onboarding finishes (so a half-set-up app can't lock the phone).
+        screenTime.apply(
+            domains: blockedDomains,
+            selection: appSelection,
+            isEnabled: isBlockingEnabled && isOnboardingComplete
+        )
+        #endif
+    }
+
+    // MARK: - Apps (picker)
+
+    #if SCREEN_TIME
+    /// Adding apps is free. Removing apps needs an unlock.
+    @discardableResult
+    func updateAppSelection(_ newSelection: FamilyActivitySelection) -> Bool {
+        tick()
+        // During onboarding the list is still being built, so edits are free.
+        let removes = isOnboardingComplete
+            && AppSelectionCodec.removesAnything(from: appSelection, to: newSelection)
+        if removes && !isUnlocked {
+            message = "Removing an app needs an unlock."
+            return false
+        }
+        appSelection = newSelection
+        storageService.saveAppSelectionData(AppSelectionCodec.encode(newSelection))
+        applyScreenTime()
+        message = "Apps saved."
+        if removes { useUpTapWindow() }
+        return true
+    }
+    #endif
+
+    // MARK: - Sites
+
+    func addDomain() {
+        switch DomainListEditor.add(newDomain, to: blockedDomains) {
+        case .invalid:
+            message = "Type a site like youtube.com"
+        case .duplicate(let domain):
+            message = "\(domain) is already blocked."
+            newDomain = ""
+        case .limitReached:
+            message = domainCapText
+        case .added(let domain, let list):
+            blockedDomains = list
+            newDomain = ""
+            message = "Blocked \(domain)."
+            persist()
+        }
+    }
+
+    func removeDomain(_ domain: String) {
+        tick()
+        switch DomainListEditor.remove(domain, from: blockedDomains, isUnlocked: isUnlocked) {
+        case .locked:
+            message = "Unlock first to remove a site."
+        case .notFound:
+            break
+        case .removed(let list):
+            blockedDomains = list
+            message = "Removed \(domain)."
+            persist()
+            useUpTapWindow()
+        }
+    }
+
+    func addKeyword() {
+        guard let keyword = BlockInputNormalizer.normalizeKeyword(newKeyword) else {
+            message = "Type a word to block."
+            return
+        }
+        guard !blockedKeywords.contains(keyword) else {
+            message = "\"\(keyword)\" is already blocked."
+            newKeyword = ""
+            return
+        }
+        blockedKeywords = (blockedKeywords + [keyword]).sorted()
+        newKeyword = ""
+        message = "Blocked \"\(keyword)\" in Safari."
+        persist()
+    }
+
+    func removeKeyword(_ keyword: String) {
+        tick()
+        guard isUnlocked else {
+            message = "Unlock first to remove a word."
+            return
+        }
+        blockedKeywords.removeAll { $0 == keyword }
+        message = "Removed \"\(keyword)\"."
+        persist()
+        useUpTapWindow()
+    }
+
+    // MARK: - On / off
+
+    /// Turning ON is free. Turning OFF needs an unlock.
+    func setBlockingEnabled(_ enabled: Bool) {
+        tick()
+        if !enabled && !isUnlocked {
+            message = "Unlock first to turn it off."
+            return
+        }
+        isBlockingEnabled = enabled
+        message = enabled ? "Blocking is on." : "Blocking is off."
+        persist()
+        if !enabled { useUpTapWindow() }
+    }
+
+    // MARK: - Unlock
+
+    /// One tap on the jumping Disable button.
+    func tapDisable() {
+        tick()
+        switch tapUnlock.tap() {
+        case .windowOpened:
+            message = "Unlocked. 2 minutes. One change."
+        case .counted, .tooFast, .alreadyOpen:
+            break
+        }
+    }
+
+    /// Where the Disable button jumps next.
+    func nextDisableButtonCenter(in area: CGSize, buttonSize: CGSize) -> CGPoint {
+        tapUnlock.nextButtonCenter(in: area, buttonSize: buttonSize)
+    }
+
+    /// The tap window allows exactly one change. Close it and re-apply everything.
+    private func useUpTapWindow() {
+        guard tapUnlock.consumeAction() else { return }
+        applyScreenTime()
+    }
+
+    func lockNow() {
+        tapUnlock.close()
+        now = Date()
+        applyScreenTime()
+        message = "Locked."
+    }
+
+    // MARK: - Onboarding
+
+    /// Turns blocking ON right away. Called when setup step 2 ends; there is no
+    /// skippable "start" step. The tip screen shows after this, with blocking already on.
+    func completeOnboarding() async {
+        isShowingSetupTip = true
+        blockedDomains = DomainListEditor.mergingDefaults(into: blockedDomains)
+        isBlockingEnabled = true
+        storageService.isOnboardingComplete = true
+        isOnboardingComplete = true
+        persist()
+        await refreshAll()
+        #if SCREEN_TIME
+        message = isScreenTimeAuthorized
+            ? "You're set. YouTube is blocked."
+            : "Saved. Turn on Screen Time next."
+        #else
+        message = safariStatus.isOn
+            ? "You're set. YouTube is blocked in Safari."
+            : "Saved. Turn on WebLock in Safari next."
+        #endif
+    }
+
+    // MARK: - Safari extension
+
+    var safariStatus: SafariBlockerStatus { SafariBlockerStatus(isEnabled: extensionIsEnabled) }
+    var safariStatusText: String { safariStatus.label }
+
+    func refreshExtensionState() async {
         do {
             extensionIsEnabled = try await stateLookupAction()
-            extensionStateErrorMessage = nil
         } catch {
             extensionIsEnabled = nil
-            extensionStateErrorMessage = "Could not read Safari extension status right now. Open Safari settings if this keeps happening."
         }
-
         persistReloadMetadata()
     }
 
-    func retryReload() async {
-        scheduledReloadTask?.cancel()
-        isReloadScheduled = false
-        await performReload()
-    }
+    // MARK: - Persistence
 
     private func currentSettings() -> BlockSettings {
         BlockSettings(
@@ -229,67 +401,137 @@ final class BlockerViewModel: ObservableObject {
         ).normalized()
     }
 
-    private static func loadedMessage(for settings: BlockSettings) -> String {
-        "Loaded \(settings.blockedDomains.count) websites and \(settings.blockedKeywords.count) keywords."
-    }
-
-    private func persistAndScheduleReload() {
+    private func persist() {
         do {
             try storageService.save(currentSettings())
         } catch {
-            transientMessage = "Could not save your changes on this iPhone: \(error.localizedDescription)"
+            message = "Could not save: \(error.localizedDescription)"
             return
         }
-
-        scheduleAutomaticReload()
+        applyScreenTime()
+        scheduleReload()
     }
 
-    private func scheduleAutomaticReload() {
+    private func scheduleReload() {
         scheduledReloadTask?.cancel()
-        isReloadScheduled = true
-
         scheduledReloadTask = Task { [weak self] in
-            try? await Task.sleep(for: .milliseconds(450))
-            guard !Task.isCancelled, let self else {
-                return
-            }
-
+            try? await Task.sleep(for: .milliseconds(400))
+            guard !Task.isCancelled, let self else { return }
             await self.performReload()
         }
     }
 
     private func performReload() async {
-        isReloadScheduled = false
-        isReloading = true
-        defer { isReloading = false }
-
         do {
             try await reloadAction()
-            lastSuccessfulReloadAt = .now
             lastReloadErrorMessage = nil
-            transientMessage = "Safari updated automatically."
         } catch {
             lastReloadErrorMessage = error.localizedDescription
-            transientMessage = "Saved on this iPhone, but Safari could not reload yet."
         }
-
-        persistReloadMetadata()
-        await refreshRuntimeState()
+        await refreshExtensionState()
     }
 
     private func persistReloadMetadata() {
+        let old = storageService.loadReloadMetadata()
         let metadata = ReloadMetadata(
-            lastSuccessfulReloadAt: lastSuccessfulReloadAt,
+            lastSuccessfulReloadAt: lastReloadErrorMessage == nil ? Date() : old.lastSuccessfulReloadAt,
             lastReloadErrorMessage: lastReloadErrorMessage,
             lastKnownExtensionEnabled: extensionIsEnabled
         )
-
         try? storageService.saveReloadMetadata(metadata)
     }
+}
 
-    private static let statusDateFormatter: RelativeDateTimeFormatter = {
-        let formatter = RelativeDateTimeFormatter()
-        formatter.unitsStyle = .full
-        return formatter
-    }()
+// MARK: - DEBUG demo (compiled out of Release)
+
+#if DEBUG
+/// Launch arguments for Simulator screenshots. Screen Time auth does not work there.
+///  -demoHome        home screen with sample data
+///  -demoTap         tap-to-unlock screen at 412 taps
+///  -demoOnboarding  fresh onboarding, step 1 (Safari-only build: Safari switch shows Off)
+/// Modifiers (App Store screenshots):
+///  -demoSafariOn    onboarding: Safari switch shows On
+///  -demoTip         onboarding: open on the final tip screen (Safari-only build)
+///  -demoExtraSites  home: add a few user sites to the sample list
+///  -demoScrollY 0.9 home: initial scroll position, 0 = top, 1 = bottom
+enum DemoMode: String {
+    case home = "-demoHome"
+    case tap = "-demoTap"
+    case onboarding = "-demoOnboarding"
+
+    static let current: DemoMode? = ProcessInfo.processInfo.arguments.lazy.compactMap(DemoMode.init(rawValue:)).first
+
+    static func has(_ flag: String) -> Bool { ProcessInfo.processInfo.arguments.contains(flag) }
+
+    /// Value after `-demoScrollY`, clamped to 0...1.
+    static var scrollY: Double? {
+        let args = ProcessInfo.processInfo.arguments
+        guard let i = args.firstIndex(of: "-demoScrollY"), i + 1 < args.count,
+              let y = Double(args[i + 1]) else { return nil }
+        return min(max(y, 0), 1)
+    }
+}
+
+/// Frozen clock for the demo tap screen.
+private final class DemoClock {
+    var now = Date()
+}
+
+extension BlockerViewModel {
+    static func makeForLaunch() -> BlockerViewModel {
+        guard let mode = DemoMode.current else { return BlockerViewModel() }
+        return demo(mode)
+    }
+
+    static func demo(_ mode: DemoMode) -> BlockerViewModel {
+        let suite = "com.ranax.weblock.demo"
+        UserDefaults().removePersistentDomain(forName: suite)
+        let storage = StorageService(suiteName: suite)
+        if mode != .onboarding {
+            try? storage.save(BlockSettings(
+                blockedDomains: AppConfiguration.defaultBlockedDomains
+                    + (DemoMode.has("-demoExtraSites") ? ["bsky.app", "espn.com", "facebook.com"] : []),
+                blockedKeywords: ["shorts", "trailer"],
+                isBlockingEnabled: true
+            ))
+            storage.isOnboardingComplete = true
+        }
+
+        var tapUnlock = TapUnlock()
+        if mode == .tap {
+            let clock = DemoClock()
+            tapUnlock = TapUnlock(clock: { clock.now })
+            for _ in 0..<412 {
+                clock.now = clock.now.addingTimeInterval(0.3)
+                tapUnlock.tap()
+            }
+        }
+
+        let safariOn = mode != .onboarding || DemoMode.has("-demoSafariOn")
+        let model = BlockerViewModel(
+            storageService: storage,
+            tapUnlock: tapUnlock,
+            reloadAction: {},
+            stateLookupAction: { safariOn }
+        )
+        #if SCREEN_TIME
+        model.isDemo = mode != .onboarding
+        model.refreshScreenTimeStatus()
+        #endif
+        return model
+    }
+}
+#endif
+
+enum DurationText {
+    /// "1h 05m", "1m 04s", "45s"
+    static func short(_ interval: TimeInterval) -> String {
+        let total = max(0, Int(interval.rounded(.up)))
+        let hours = total / 3600
+        let minutes = (total % 3600) / 60
+        let seconds = total % 60
+        if hours > 0 { return "\(hours)h \(minutes)m" }
+        if minutes > 0 { return String(format: "%dm %02ds", minutes, seconds) }
+        return "\(seconds)s"
+    }
 }

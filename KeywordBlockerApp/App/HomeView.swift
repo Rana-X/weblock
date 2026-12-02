@@ -1,0 +1,409 @@
+import Combine
+#if SCREEN_TIME
+import FamilyControls
+#endif
+import SwiftUI
+
+struct HomeView: View {
+    @ObservedObject var viewModel: BlockerViewModel
+
+    #if SCREEN_TIME
+    @State private var isPickerPresented = false
+    @State private var draftSelection = FamilyActivitySelection()
+    #endif
+    @State private var isTapUnlockPresented = false
+    @State private var isTurnOffConfirmPresented = false
+    @State private var isSettingsPresented = false
+    @State private var showAllSites = false
+
+    private let collapsedSiteCount = 6
+    private let ticker = Timer.publish(every: 1, on: .main, in: .common).autoconnect()
+
+    var body: some View {
+        ScrollView {
+            VStack(alignment: .leading, spacing: Theme.blockGap + 8) {
+                topBar
+                statusHero.riseIn()
+                lockSection.riseIn(delay: 0.04)
+                sitesSection.riseIn(delay: 0.08)
+                #if SCREEN_TIME
+                appsSection
+                #endif
+                wordsSection
+            }
+            .padding(.horizontal, Theme.margin)
+            .padding(.top, 8)
+            .padding(.bottom, 40)
+        }
+        .scrollDismissesKeyboard(.immediately)
+        #if DEBUG
+        .defaultScrollAnchor(
+            DemoMode.scrollY.map { UnitPoint(x: 0.5, y: $0) }
+                ?? (DemoMode.has("-demoScrollBottom") ? .bottom : .top)
+        )
+        #endif
+        .refreshable { await viewModel.refreshAll() }
+        .background(Theme.bg.ignoresSafeArea())
+        // Solid strip behind the status bar so rows never scroll under the clock.
+        .safeAreaInset(edge: .top, spacing: 0) {
+            Color.clear.frame(height: 0).background(Theme.bg)
+        }
+        .safeAreaInset(edge: .bottom) {
+            MessageToast(message: $viewModel.message)
+                .animation(Theme.spring, value: viewModel.message)
+        }
+        .onReceive(ticker) { _ in viewModel.tick() }
+        #if SCREEN_TIME
+        .familyActivityPicker(
+            headerText: "Adding is free. Removing needs an unlock.",
+            isPresented: $isPickerPresented,
+            selection: $draftSelection
+        )
+        .onChange(of: isPickerPresented) { _, presented in
+            if !presented {
+                if !viewModel.updateAppSelection(draftSelection) {
+                    draftSelection = viewModel.appSelection
+                }
+            }
+        }
+        #endif
+        .fullScreenCover(isPresented: $isTapUnlockPresented) {
+            TapUnlockView(viewModel: viewModel)
+        }
+        .sheet(isPresented: $isSettingsPresented) {
+            SettingsView(viewModel: viewModel)
+        }
+        .confirmationDialog("Turn off all blocking?", isPresented: $isTurnOffConfirmPresented, titleVisibility: .visible) {
+            Button("Turn off") { viewModel.setBlockingEnabled(false) }
+            Button("Keep it on", role: .cancel) {}
+        } message: {
+            Text(AppVariant.hasScreenTime ? "YouTube opens again everywhere." : "YouTube opens again in Safari.")
+        }
+    }
+
+    private var isProtected: Bool { viewModel.isProtected }
+
+    // MARK: Top bar
+
+    private var topBar: some View {
+        HStack {
+            Text("WebLock")
+                .textRole(.label, weight: .semibold)
+                .foregroundStyle(Theme.muted)
+                .accessibilityAddTraits(.isHeader)
+            Spacer()
+            Button {
+                isSettingsPresented = true
+            } label: {
+                Image(systemName: "gearshape")
+                    .font(.system(size: 20, weight: .regular))
+                    .foregroundStyle(Theme.muted)
+                    .frame(width: 44, height: 44)
+                    .contentShape(Rectangle())
+            }
+            .accessibilityLabel("Settings")
+        }
+    }
+
+    // MARK: Status hero
+
+    private var statusHero: some View {
+        VStack(alignment: .leading, spacing: 20) {
+            LockGlyph(
+                height: 84,
+                isOpen: viewModel.isUnlocked,
+                bodyColor: isProtected ? Theme.accent : Theme.muted
+            )
+
+            VStack(alignment: .leading, spacing: 8) {
+                Text(viewModel.statusTitle)
+                    .textRole(.hero)
+                    .foregroundStyle(Theme.ink)
+                    .wraps()
+                Text(viewModel.statusDetail)
+                    .textRole(.body)
+                    .foregroundStyle(Theme.muted)
+                    .wraps()
+            }
+            .accessibilityElement(children: .combine)
+            .accessibilityAddTraits(.isHeader)
+
+            chips
+
+            #if SCREEN_TIME
+            if !viewModel.isScreenTimeAuthorized {
+                Button("Turn on Screen Time") {
+                    Task { _ = await viewModel.requestScreenTimeAccess() }
+                }
+                .buttonStyle(.primary)
+                if let error = viewModel.screenTimeError {
+                    Text(error)
+                        .textRole(.label)
+                        .foregroundStyle(Theme.muted)
+                        .wraps()
+                }
+            }
+
+            if !viewModel.isBlockingEnabled {
+                Button("Turn blocking on") { viewModel.setBlockingEnabled(true) }
+                    .buttonStyle(viewModel.isScreenTimeAuthorized ? AnyButtonStyle(.primary) : AnyButtonStyle(.secondary))
+            }
+            #else
+            if viewModel.isBlockingEnabled && !viewModel.safariStatus.isOn {
+                Text(AppVariant.safariSettingsPath)
+                    .textRole(.label)
+                    .foregroundStyle(Theme.muted)
+                    .wraps()
+                Button("Check again") {
+                    Task { await viewModel.refreshExtensionState() }
+                }
+                .buttonStyle(.primary)
+                .accessibilityHint("Checks if WebLock is on in Safari.")
+            }
+
+            if !viewModel.isBlockingEnabled {
+                Button("Turn blocking on") { viewModel.setBlockingEnabled(true) }
+                    .buttonStyle(.primary)
+            }
+
+            Text("Chrome and app blocking come soon.")
+                .textRole(.label)
+                .foregroundStyle(Theme.muted)
+                .wraps()
+            #endif
+        }
+        .card(padding: 24, raised: true)
+    }
+
+    private var chips: some View {
+        FlowChips {
+            #if SCREEN_TIME
+            Chip(text: "\(viewModel.blockedDomains.count) sites · all browsers")
+            if viewModel.blockedAppCount > 0 {
+                Chip(text: viewModel.blockedAppCount == 1 ? "1 app" : "\(viewModel.blockedAppCount) apps")
+            }
+            #else
+            Chip(text: "\(viewModel.blockedDomains.count) sites · Safari")
+            #endif
+            if viewModel.isUnlocked {
+                Chip(
+                    text: "Open · \(DurationText.short(viewModel.unlockRemaining))",
+                    systemImage: "lock.open",
+                    tint: Theme.accent
+                )
+            }
+        }
+    }
+
+    // MARK: Lock
+
+    @ViewBuilder
+    private var lockSection: some View {
+        VStack(alignment: .leading, spacing: 16) {
+            if viewModel.isUnlocked {
+                SectionHeader(title: "Unlocked", detail: "\(DurationText.short(viewModel.unlockRemaining)) left")
+                Text("One change, then it locks.")
+                    .textRole(.body)
+                    .foregroundStyle(Theme.muted)
+                    .wraps()
+                Button("Lock now") { viewModel.lockNow() }
+                    .buttonStyle(.primary)
+                if viewModel.isBlockingEnabled {
+                    Button("Turn off blocking") { isTurnOffConfirmPresented = true }
+                        .buttonStyle(.secondary)
+                }
+            } else {
+                SectionHeader(title: "Need a change?")
+                Text("Adding is free.\nRemoving needs an unlock.")
+                    .textRole(.body)
+                    .foregroundStyle(Theme.muted)
+                    .wraps()
+                Button {
+                    isTapUnlockPresented = true
+                } label: {
+                    Label("Tap 1000 times", systemImage: "hand.tap")
+                }
+                .buttonStyle(.secondary)
+                .accessibilityHint("Opens the tap screen.")
+            }
+        }
+    }
+
+    // MARK: Sites
+
+    private var sitesSection: some View {
+        VStack(alignment: .leading, spacing: 16) {
+            SectionHeader(title: "Sites", detail: viewModel.domainCountText)
+
+            AddField(
+                placeholder: "Add a site",
+                text: $viewModel.newDomain,
+                keyboard: .URL,
+                isDisabled: viewModel.isAtDomainCap
+            ) { viewModel.addDomain() }
+
+            if viewModel.isAtDomainCap {
+                note(viewModel.domainCapText)
+            }
+
+            if !viewModel.blockedDomains.isEmpty {
+                let shown = showAllSites
+                    ? viewModel.blockedDomains
+                    : Array(viewModel.blockedDomains.prefix(collapsedSiteCount))
+                listCard(shown) { domain in
+                    removeTapped { viewModel.removeDomain(domain) }
+                }
+
+                if viewModel.blockedDomains.count > collapsedSiteCount {
+                    Button(showAllSites ? "Show less" : "Show all \(viewModel.blockedDomains.count)") {
+                        withAnimation(Theme.spring) { showAllSites.toggle() }
+                    }
+                    .buttonStyle(QuietButtonStyle(color: Theme.accent))
+                }
+            }
+
+            note(AppVariant.hasScreenTime ? "Blocked in every browser." : "Blocked in Safari.")
+        }
+    }
+
+    // MARK: Apps
+
+    #if SCREEN_TIME
+    private var appsSection: some View {
+        VStack(alignment: .leading, spacing: 16) {
+            SectionHeader(
+                title: "Apps",
+                detail: viewModel.blockedAppCount > 0 ? "\(viewModel.blockedAppCount) picked" : nil
+            )
+
+            if viewModel.blockedAppCount == 0 {
+                Text("No apps yet. Pick YouTube.")
+                    .textRole(.body)
+                    .foregroundStyle(Theme.muted)
+                    .wraps()
+            } else {
+                VStack(alignment: .leading, spacing: 0) {
+                    let apps = Array(viewModel.appSelection.applicationTokens)
+                    let categories = Array(viewModel.appSelection.categoryTokens)
+                    ForEach(Array(apps.enumerated()), id: \.element) { index, token in
+                        if index > 0 { Hairline() }
+                        Label(token)
+                            .textRole(.body)
+                            .foregroundStyle(Theme.ink)
+                            .padding(.vertical, 14)
+                    }
+                    ForEach(Array(categories.enumerated()), id: \.element) { index, token in
+                        if index > 0 || !apps.isEmpty { Hairline() }
+                        Label(token)
+                            .textRole(.body)
+                            .foregroundStyle(Theme.ink)
+                            .padding(.vertical, 14)
+                    }
+                }
+                .padding(.horizontal, Theme.cardPadding)
+                .frame(maxWidth: .infinity, alignment: .leading)
+                .background(Theme.surface, in: RoundedRectangle(cornerRadius: Theme.cardRadius, style: .continuous))
+            }
+
+            Button {
+                draftSelection = viewModel.appSelection
+                isPickerPresented = true
+            } label: {
+                Label("Pick apps", systemImage: "square.grid.2x2")
+            }
+            .buttonStyle(.secondary)
+            .disabled(!viewModel.isScreenTimeAuthorized)
+
+            note("Picked apps get a lock screen.")
+        }
+    }
+    #endif
+
+    // MARK: Words
+
+    private var wordsSection: some View {
+        VStack(alignment: .leading, spacing: 16) {
+            SectionHeader(title: "Words", detail: "Safari only")
+
+            AddField(placeholder: "Add a word", text: $viewModel.newKeyword) {
+                viewModel.addKeyword()
+            }
+
+            if !viewModel.blockedKeywords.isEmpty {
+                listCard(viewModel.blockedKeywords) { keyword in
+                    removeTapped { viewModel.removeKeyword(keyword) }
+                }
+            }
+
+            note("Blocks Safari links with these words.")
+        }
+    }
+
+    // MARK: Pieces
+
+    /// Remove while unlocked. While locked, "Remove" opens the tap screen.
+    private func removeTapped(_ remove: () -> Void) {
+        if viewModel.isUnlocked {
+            withAnimation(Theme.spring) { remove() }
+        } else {
+            isTapUnlockPresented = true
+        }
+    }
+
+    private func listCard(_ items: [String], onRemove: @escaping (String) -> Void) -> some View {
+        VStack(alignment: .leading, spacing: 0) {
+            ForEach(Array(items.enumerated()), id: \.element) { index, item in
+                if index > 0 { Hairline() }
+                HStack(spacing: 12) {
+                    Text(item)
+                        .textRole(.body)
+                        .foregroundStyle(Theme.ink)
+                        .lineLimit(2)
+                        .truncationMode(.middle)
+                    Spacer(minLength: 8)
+                    Button("Remove") { onRemove(item) }
+                        .buttonStyle(QuietButtonStyle(role: .label))
+                        .accessibilityLabel("Remove \(item)")
+                        .accessibilityHint(viewModel.isUnlocked ? "" : "Locked. Opens the unlock screen.")
+                }
+                .padding(.vertical, 6)
+                .frame(minHeight: 52)
+            }
+        }
+        .padding(.horizontal, Theme.cardPadding)
+        .frame(maxWidth: .infinity, alignment: .leading)
+        .background(Theme.surface, in: RoundedRectangle(cornerRadius: Theme.cardRadius, style: .continuous))
+    }
+
+    private func note(_ text: String) -> some View {
+        Text(text)
+            .textRole(.label)
+            .foregroundStyle(Theme.muted)
+            .wraps()
+    }
+}
+
+/// Lays chips in a row; wraps to a column when they don't fit (large text).
+private struct FlowChips<Content: View>: View {
+    @ViewBuilder let content: Content
+
+    var body: some View {
+        ViewThatFits(in: .horizontal) {
+            HStack(spacing: 8) { content }
+            VStack(alignment: .leading, spacing: 8) { content }
+        }
+    }
+}
+
+/// Type-erased button style, so one button can switch styles.
+struct AnyButtonStyle: ButtonStyle {
+    private let make: (Configuration) -> AnyView
+
+    init<S: ButtonStyle>(_ style: S) {
+        make = { AnyView(style.makeBody(configuration: $0)) }
+    }
+
+    func makeBody(configuration: Configuration) -> some View {
+        make(configuration)
+    }
+}

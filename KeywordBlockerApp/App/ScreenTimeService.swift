@@ -1,0 +1,145 @@
+// Screen Time build only (`SCREEN_TIME`). The Safari-only Release never imports FamilyControls.
+#if SCREEN_TIME
+import FamilyControls
+import Foundation
+import ManagedSettings
+
+/// Wraps FamilyControls + ManagedSettings.
+/// All blocking lives in one named store so it can be re-applied or cleared as a unit.
+@MainActor
+final class ScreenTimeService {
+    nonisolated static let isSimulator: Bool = {
+        #if targetEnvironment(simulator)
+        return true
+        #else
+        return false
+        #endif
+    }()
+
+    nonisolated static let simulatorMessage = "Screen Time may not work in the Simulator. Test on a real iPhone."
+
+    private let store = ManagedSettingsStore(named: ManagedSettingsStore.Name("com.ranax.weblock.main"))
+    private let center = AuthorizationCenter.shared
+
+    var isAuthorized: Bool {
+        Self.isApproved(center.authorizationStatus)
+    }
+
+    var statusText: String {
+        switch center.authorizationStatus {
+        case .notDetermined: return "Not set up"
+        case .denied: return "Turned off"
+        case .approved: return "On"
+        default: return isAuthorized ? "On" : "Unknown"
+        }
+    }
+
+    static func isApproved(_ status: AuthorizationStatus) -> Bool {
+        if status == .approved { return true }
+        if #available(iOS 26.4, *), status == .approvedWithDataAccess { return true }
+        return false
+    }
+
+    /// Asks iOS for Screen Time access for this person (no parent needed).
+    /// Throws a readable error. Never crashes on the Simulator.
+    func requestAuthorization() async throws {
+        do {
+            try await center.requestAuthorization(for: .individual)
+        } catch {
+            throw ScreenTimeError(underlying: error)
+        }
+    }
+
+    /// Pushes the full blocking state to iOS. Safe to call often.
+    func apply(domains: [String], selection: FamilyActivitySelection, isEnabled: Bool) {
+        guard isAuthorized else { return }
+
+        guard isEnabled else {
+            store.clearAllSettings()
+            return
+        }
+
+        // Adds www. variants in spare slots (SDK does not promise subdomain coverage).
+        let webDomains = Set(DomainListEditor.filterDomains(for: domains).map { WebDomain(domain: $0) })
+        // `.specific(domains)` = block exactly these domains in every browser.
+        // SDK (iOS 27.2) doc: "The policy blocks the specified domains. Your app can block up to 50."
+        // (`.auto` would also force Apple's adult-content filter on; we don't want that.)
+        // Max 50 domains (enforced by DomainListEditor / AppConfiguration.maxBlockedDomains).
+        store.webContent.blockedByFilter = .specific(webDomains)
+
+        store.shield.applications = selection.applicationTokens.isEmpty ? nil : selection.applicationTokens
+        store.shield.webDomains = selection.webDomainTokens.isEmpty ? nil : selection.webDomainTokens
+        if selection.categoryTokens.isEmpty {
+            store.shield.applicationCategories = nil
+            store.shield.webDomainCategories = nil
+        } else {
+            store.shield.applicationCategories = .specific(selection.categoryTokens)
+            store.shield.webDomainCategories = .specific(selection.categoryTokens)
+        }
+
+        // Anti-cheat while locked: can't delete apps (incl. this one).
+        store.application.denyAppRemoval = true
+        // No clock lock: the only unlock is 1000 taps (in memory, 2 min), so a clock change
+        // gains nothing. nil also clears the value older dev builds set in this store.
+        store.dateAndTime.requireAutomaticDateAndTime = nil
+    }
+
+    func clearAll() {
+        store.clearAllSettings()
+    }
+}
+
+struct ScreenTimeError: LocalizedError {
+    let underlying: Error
+
+    var errorDescription: String? {
+        if ScreenTimeService.isSimulator {
+            return ScreenTimeService.simulatorMessage
+        }
+
+        if let familyError = underlying as? FamilyControlsError {
+            switch familyError {
+            case .restricted:
+                return "Screen Time is locked by a parent or work profile."
+            case .unavailable:
+                return "Screen Time is not available on this iPhone."
+            case .invalidAccountType:
+                return "Sign in to iCloud in Settings, then try again."
+            case .authorizationCanceled:
+                return "You tapped Cancel. Tap Allow to try again."
+            case .authorizationConflict:
+                return "Another app already controls Screen Time."
+            case .networkError:
+                return "No internet. Connect and try again."
+            case .authenticationMethodUnavailable:
+                return "Set a phone passcode first, then try again."
+            default:
+                return "Screen Time said no. Try again."
+            }
+        }
+
+        return underlying.localizedDescription
+    }
+}
+
+/// Stores the picked apps (opaque tokens) in the App Group as JSON.
+enum AppSelectionCodec {
+    static func decode(_ data: Data?) -> FamilyActivitySelection {
+        guard let data, let selection = try? JSONDecoder().decode(FamilyActivitySelection.self, from: data) else {
+            return FamilyActivitySelection()
+        }
+        return selection
+    }
+
+    static func encode(_ selection: FamilyActivitySelection) -> Data? {
+        try? JSONEncoder().encode(selection)
+    }
+
+    /// True if `new` drops anything that `old` blocked (that needs an unlock).
+    static func removesAnything(from old: FamilyActivitySelection, to new: FamilyActivitySelection) -> Bool {
+        !new.applicationTokens.isSuperset(of: old.applicationTokens)
+            || !new.webDomainTokens.isSuperset(of: old.webDomainTokens)
+            || !new.categoryTokens.isSuperset(of: old.categoryTokens)
+    }
+}
+#endif
