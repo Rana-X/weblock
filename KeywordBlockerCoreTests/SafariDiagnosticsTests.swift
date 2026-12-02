@@ -16,12 +16,12 @@ struct SafariDiagnosticsTests {
     }
 
     @Test
-    func nothingSavedGivesDefaultsWithTwoRulesPerDomain() throws {
+    func nothingSavedGivesDefaultsWithOneRulePerDomain() throws {
         let (storage, defaults, suite) = try makeStorage()
         defer { defaults.removePersistentDomain(forName: suite) }
         let output = ContentBlockerRules.output(storage: storage)
         #expect(output.source == .defaults)
-        #expect(output.ruleCount == AppConfiguration.defaultBlockedDomains.count * 2)
+        #expect(output.ruleCount == AppConfiguration.defaultBlockedDomains.count)
         #expect(output.data == ContentBlockerRules.jsonData(storage: storage))
     }
 
@@ -32,7 +32,7 @@ struct SafariDiagnosticsTests {
         try storage.save(BlockSettings(blockedDomains: ["example.com"], blockedKeywords: ["shorts"], isBlockingEnabled: true))
         let output = ContentBlockerRules.output(storage: storage)
         #expect(output.source == .saved)
-        #expect(output.ruleCount == 3)
+        #expect(output.ruleCount == 2)
     }
 
     @Test
@@ -100,6 +100,49 @@ struct SafariDiagnosticsTests {
         let diag = SafariDiagnostics(extensionRun: run, lastReloadAt: nil, lastReloadError: "Boom", currentBuild: "6")
         #expect(!diag.looksHealthy)
         #expect(diag.lines(formatTime: time).last == "Last reload failed: Boom")
+    }
+
+    @Test
+    func fallbackPrefersBundledListOverLastResort() throws {
+        let bundled = try ContentBlockerRules.defaultListJSON()
+        let output = ContentBlockerRules.fallbackOutput(bundled: bundled)
+        #expect(output.source == .bundled)
+        #expect(output.data == bundled)
+        #expect(output.ruleCount == AppConfiguration.defaultBlockedDomains.count)
+    }
+
+    @Test(arguments: [nil, Data(), Data("[]".utf8), Data("not json".utf8)] as [Data?])
+    func unreadableBundledListFallsToLastResort(bundled: Data?) {
+        let output = ContentBlockerRules.fallbackOutput(bundled: bundled)
+        #expect(output.source == .lastResort)
+        #expect(output.ruleCount == 1)
+    }
+
+    @Test
+    func bundledRunIsShownAndNotHealthy() {
+        let run = ExtensionRunRecord(ranAt: Date(), ruleCount: 21, byteCount: 1, source: .bundled, buildNumber: "7")
+        let diag = SafariDiagnostics(extensionRun: run, lastReloadAt: nil, lastReloadError: nil, currentBuild: "7")
+        #expect(!diag.looksHealthy)
+        #expect(diag.lines(formatTime: time).contains("It used the built-in default list. Tap Reload to load yours."))
+    }
+
+    @Test
+    func retriedReloadShowsTries() {
+        let run = ExtensionRunRecord(ranAt: Date(), ruleCount: 21, byteCount: 1, source: .defaults, buildNumber: "7")
+        let ok = SafariDiagnostics(extensionRun: run, lastReloadAt: Date(), lastReloadError: nil, currentBuild: "7", lastReloadAttempts: 2)
+        #expect(ok.looksHealthy)
+        #expect(ok.lines(formatTime: time).last == "Last reload OK at 3:04 PM after 2 tries.")
+        let failed = SafariDiagnostics(extensionRun: run, lastReloadAt: nil, lastReloadError: "Boom", currentBuild: "7", lastReloadAttempts: 4)
+        #expect(!failed.looksHealthy)
+        #expect(failed.lines(formatTime: time).last == "Last reload failed after 4 tries: Boom")
+    }
+
+    @Test
+    func outdatedReloadIsNotHealthy() {
+        let run = ExtensionRunRecord(ranAt: Date(), ruleCount: 21, byteCount: 1, source: .defaults, buildNumber: "7")
+        let diag = SafariDiagnostics(extensionRun: run, lastReloadAt: Date(), lastReloadError: nil, currentBuild: "7", reloadOutdated: true)
+        #expect(!diag.looksHealthy)
+        #expect(diag.lines(formatTime: time).last == "iOS or WebLock changed since then. Reload needed.")
     }
 
     @Test

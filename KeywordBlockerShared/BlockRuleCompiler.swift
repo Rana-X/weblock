@@ -15,25 +15,19 @@ public struct BlockRuleCompiler {
             return [Self.placeholderRule]
         }
 
-        // Two rules per domain:
-        //  1. Any page whose top-level site is the domain (or a subdomain) is blocked.
-        //  2. Any request of any type to the domain or a subdomain is blocked
-        //     (catches embeds, iframes, video streams, thumbnails on other sites).
-        let domainRules = normalized.blockedDomains.flatMap { domain in
-            [
-                ContentBlockerRule(
-                    trigger: .init(
-                        urlFilter: ".*",
-                        ifDomain: [domain, "*\(domain)"]
-                    )
-                ),
-                ContentBlockerRule(
-                    trigger: .init(
-                        urlFilter: hostPattern(for: domain),
-                        resourceType: nil
-                    )
-                ),
-            ]
+        // One rule per domain: any request of any type (top-level page, iframe, fetch,
+        // video stream, image) whose host is the domain or a subdomain.
+        //
+        // Builds ≤6 also had a `.*` + `if-domain` page rule. It was redundant (the host
+        // rule already blocks top-level navigation) and WebKit bug 266328 makes it match
+        // pages that only mention the domain in their query string (over-blocking).
+        let domainRules = normalized.blockedDomains.map { domain in
+            ContentBlockerRule(
+                trigger: .init(
+                    urlFilter: hostPattern(for: domain),
+                    resourceType: nil
+                )
+            )
         }
 
         let keywordRules = normalized.blockedKeywords.compactMap { keyword -> ContentBlockerRule? in
@@ -53,12 +47,13 @@ public struct BlockRuleCompiler {
         return try encoder.encode(compileRules(from: settings))
     }
 
-    /// Matches `scheme://domain` and `scheme://anything.domain`, followed by `/`, `:`, `?` or `#`.
+    /// Matches `scheme://domain` and `scheme://anything.domain`, an optional trailing dot
+    /// (fully qualified `youtube.com.`), then `/`, `:`, `?` or `#`.
     /// WebKit content-blocker regex has no `|`, so the end-of-host check is one character class.
     /// WebKit always gives a path (`https://youtube.com/`), so a trailing `/` is present.
     public func hostPattern(for domain: String) -> String {
         let escaped = NSRegularExpression.escapedPattern(for: domain)
-        return "^[^:]+://([^/:?#]*\\.)?\(escaped)[:/?#]"
+        return "^[^:]+://([^/:?#]*\\.)?\(escaped)\\.?[:/?#]"
     }
 
     /// Between words of a keyword: `%20`, `+`, `-` or `_`, one or more.

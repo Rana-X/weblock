@@ -51,6 +51,10 @@ final class BlockerViewModel: ObservableObject {
     #endif
     private let reloadAction: () async throws -> Void
     private let stateLookupAction: () async throws -> Bool
+    private let retryDelays: [TimeInterval]
+    private let retrySleep: (TimeInterval) async -> Void
+    private let osVersion: String
+    private let currentBuild: String?
     private var scheduledReloadTask: Task<Void, Never>?
 
     #if DEBUG && SCREEN_TIME
@@ -66,7 +70,13 @@ final class BlockerViewModel: ObservableObject {
         },
         stateLookupAction: @escaping () async throws -> Bool = {
             try await BlockerReloadService.fetchContentBlockerEnabled()
-        }
+        },
+        retryDelays: [TimeInterval] = ReloadPolicy.retryDelays,
+        retrySleep: @escaping (TimeInterval) async -> Void = { seconds in
+            try? await Task.sleep(nanoseconds: UInt64(seconds * 1_000_000_000))
+        },
+        osVersion: String = ReloadPolicy.osVersionString(),
+        currentBuild: String? = Bundle.main.object(forInfoDictionaryKey: "CFBundleVersion") as? String
     ) {
         self.storageService = storageService
         self.tapUnlock = tapUnlock
@@ -75,6 +85,10 @@ final class BlockerViewModel: ObservableObject {
         #endif
         self.reloadAction = reloadAction
         self.stateLookupAction = stateLookupAction
+        self.retryDelays = retryDelays
+        self.retrySleep = retrySleep
+        self.osVersion = osVersion
+        self.currentBuild = currentBuild
 
         let settings = storageService.load()
         isBlockingEnabled = settings.isBlockingEnabled
@@ -182,6 +196,13 @@ final class BlockerViewModel: ObservableObject {
     /// App went to the background: tap progress is lost.
     func appDidEnterBackground() {
         tapUnlock.appDidEnterBackground()
+    }
+
+    /// `BGAppRefreshTask`: asks Safari to recompile the list while the app is closed.
+    /// No public API says whether Safari holds a compiled list, and after an iOS update
+    /// (or a failed self-recompile) only our reload fixes it, so do it regularly.
+    func backgroundRefresh() async {
+        await performReload()
     }
 
     // MARK: - Screen Time
@@ -403,9 +424,10 @@ final class BlockerViewModel: ObservableObject {
         }
     }
 
-    /// Safari never ran the extension, or ran an older build's extension.
+    /// Safari never ran the extension, ran an older build's extension, or iOS / the app
+    /// changed since the last successful reload.
     var safariNeedsList: Bool {
-        safariDiagnostics.extensionRun == nil || safariDiagnostics.isStale
+        safariDiagnostics.extensionRun == nil || safariDiagnostics.isStale || safariDiagnostics.reloadOutdated
     }
 
     private func lookUpExtensionState() async {
@@ -458,13 +480,15 @@ final class BlockerViewModel: ObservableObject {
             return
         }
         let task = Task { @MainActor in
-            do {
-                try await self.reloadAction()
-                self.lastReloadErrorMessage = nil
-                self.persistReloadMetadata(didReloadSucceed: true)
-            } catch {
-                self.lastReloadErrorMessage = error.localizedDescription
-            }
+            // Transient "couldn't communicate with a helper" errors: retry 1s, 4s, 15s.
+            let outcome = await ReloadPolicy.runWithRetry(
+                delays: self.retryDelays,
+                sleep: self.retrySleep,
+                operation: self.reloadAction
+            )
+            self.lastReloadErrorMessage = outcome.errorMessage
+            self.lastReloadAttempts = outcome.attempts
+            self.persistReloadMetadata(didReloadSucceed: outcome.succeeded)
             await self.lookUpExtensionState()
         }
         inFlightReload = task
@@ -472,12 +496,18 @@ final class BlockerViewModel: ObservableObject {
         inFlightReload = nil
     }
 
+    /// Tries the last reload took (shown on Home when > 1).
+    private var lastReloadAttempts: Int?
+
     private func persistReloadMetadata(didReloadSucceed: Bool = false) {
         let old = storageService.loadReloadMetadata()
         let metadata = ReloadMetadata(
             lastSuccessfulReloadAt: didReloadSucceed ? Date() : old.lastSuccessfulReloadAt,
             lastReloadErrorMessage: lastReloadErrorMessage,
-            lastKnownExtensionEnabled: extensionIsEnabled
+            lastKnownExtensionEnabled: extensionIsEnabled,
+            lastSuccessfulReloadOSVersion: didReloadSucceed ? osVersion : old.lastSuccessfulReloadOSVersion,
+            lastSuccessfulReloadBuild: didReloadSucceed ? currentBuild : old.lastSuccessfulReloadBuild,
+            lastReloadAttempts: lastReloadAttempts ?? old.lastReloadAttempts
         )
         try? storageService.saveReloadMetadata(metadata)
         refreshDiagnostics()
@@ -489,7 +519,9 @@ final class BlockerViewModel: ObservableObject {
             extensionRun: storageService.loadExtensionRun(),
             lastReloadAt: metadata.lastSuccessfulReloadAt,
             lastReloadError: metadata.lastReloadErrorMessage,
-            currentBuild: Bundle.main.object(forInfoDictionaryKey: "CFBundleVersion") as? String
+            currentBuild: currentBuild,
+            lastReloadAttempts: metadata.lastReloadAttempts,
+            reloadOutdated: ReloadPolicy.versionChanged(since: metadata, osVersion: osVersion, build: currentBuild)
         )
     }
 }

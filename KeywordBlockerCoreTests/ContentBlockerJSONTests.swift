@@ -16,14 +16,14 @@ struct ContentBlockerJSONTests {
     }
 
     @Test
-    func defaultListProducesTwoRulesPerDomain() throws {
+    func defaultListProducesOneRulePerDomain() throws {
         let settings = BlockSettings(
             blockedDomains: AppConfiguration.defaultBlockedDomains,
             blockedKeywords: [],
             isBlockingEnabled: true
         )
         let rules = try json(settings)
-        #expect(rules.count == AppConfiguration.defaultBlockedDomains.count * 2)
+        #expect(rules.count == AppConfiguration.defaultBlockedDomains.count)
         for rule in rules {
             let action = try #require(rule["action"] as? [String: Any])
             #expect(action["type"] as? String == "block")
@@ -33,21 +33,18 @@ struct ContentBlockerJSONTests {
     @Test
     func jsonUsesWebKitKeys() throws {
         let rules = try json(BlockSettings(blockedDomains: ["youtube.com"], blockedKeywords: [], isBlockingEnabled: true))
-        let pageRule = try #require(rules.first?["trigger"] as? [String: Any])
-        #expect(pageRule["url-filter"] as? String == ".*")
-        #expect(pageRule["if-domain"] as? [String] == ["youtube.com", "*youtube.com"])
-        #expect(pageRule["resource-type"] as? [String] == ["document"])
-        #expect(pageRule["url-filter-is-case-sensitive"] as? Bool == false)
-
-        let hostRule = try #require(rules.last?["trigger"] as? [String: Any])
-        #expect(hostRule["resource-type"] == nil, "host rule must block every resource type")
+        #expect(rules.count == 1, "one host rule per domain; the .* + if-domain rule is gone")
+        let hostRule = try #require(rules.first?["trigger"] as? [String: Any])
+        #expect(hostRule["url-filter"] as? String == compiler.hostPattern(for: "youtube.com"))
+        #expect(hostRule["resource-type"] == nil, "host rule must block every resource type, top-level pages included")
         #expect(hostRule["if-domain"] == nil)
+        #expect(hostRule["url-filter-is-case-sensitive"] as? Bool == false)
     }
 
     @Test
     func hostPatternAvoidsUnsupportedRegex() {
         let pattern = compiler.hostPattern(for: "youtube.com")
-        #expect(pattern == #"^[^:]+://([^/:?#]*\.)?youtube\.com[:/?#]"#)
+        #expect(pattern == #"^[^:]+://([^/:?#]*\.)?youtube\.com\.?[:/?#]"#)
         // WebKit content-blocker regex does not support disjunction or anchors other than ^/$ at the ends.
         #expect(!pattern.contains("|"))
     }
@@ -58,6 +55,12 @@ struct ContentBlockerJSONTests {
         ("https://m.youtube.com/", true),
         ("https://rr3---sn-abc.googlevideo.com/videoplayback?x=1", true),
         ("http://youtube.com:8080/", true),
+        ("https://youtube.com./", true),
+        ("https://www.youtube.com.:443/watch", true),
+        ("https://youtube.com?x=1", true),
+        ("https://youtube.com.../", false),
+        ("https://www.google.com/search?q=youtube.com", false),
+        ("https://youtube.co/", false),
         ("https://notyoutube.com/", false),
         ("https://youtube.com.evil.example/", false),
         ("https://example.com/?u=https://youtube.com/", false),
@@ -87,7 +90,7 @@ struct ContentBlockerJSONTests {
     func defaultSettingsBlockTheDefaultList() throws {
         // Nothing saved yet (extension switched on before the app finished setup).
         let rules = try json(.defaultValue)
-        #expect(rules.count == AppConfiguration.defaultBlockedDomains.count * 2)
+        #expect(rules.count == AppConfiguration.defaultBlockedDomains.count)
     }
 
     @Test(arguments: [

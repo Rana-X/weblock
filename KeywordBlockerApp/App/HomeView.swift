@@ -191,6 +191,17 @@ struct HomeView: View {
                 .textRole(.label)
                 .foregroundStyle(Theme.muted)
                 .wraps()
+
+            // Safari Profiles: the switch is per profile, and iOS reports "on" if any
+            // profile has it. Universal links send YouTube taps to the YouTube app.
+            VStack(alignment: .leading, spacing: 4) {
+                ForEach(SafariBlockerStatus.guidanceLines, id: \.self) { line in
+                    Text(line)
+                        .textRole(.label)
+                        .foregroundStyle(Theme.muted)
+                        .wraps()
+                }
+            }
             #endif
         }
         .card(padding: 24, raised: true)

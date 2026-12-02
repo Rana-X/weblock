@@ -45,6 +45,17 @@
 - Ruled out: Release vs Debug (Release sim blocks), principal class (present in appex), distribution entitlements (App Group in exported IPA appex + profile, `codesign --verify` OK), extension crash (none; no force-unwraps), iOS version (device is 27.3).
 - Tests: `SafariDiagnosticsTests` (swift test + sim), `SafariReloadTests` (app-hosted, sim only).
 
+## Blocker hardening (build 7)
+- Research: `docs/SAFARI_BLOCKING_RESEARCH.md` (items A–F).
+- **A. Never cancel.** Extension ships static `blockerList.json` (21 defaults). Temp write / attachment / encoding fails → bundled file. `BundledFallbackListTests` keeps it equal to compiler output (regen: `WEBLOCK_WRITE_FALLBACK=1 swift test --filter BundledFallbackListTests`).
+- **B. Reload without the user.** `BGAppRefreshTask` `com.ranax.weblock.BlockerExtension.reload` (Info.plist `BGTaskSchedulerPermittedIdentifiers` + `UIBackgroundModes: fetch`, required per `BGTask.h`). Scheduled on launch + background, ~4h. Unavailable on Simulator (logged).
+  - Reload also when iOS version or build differs from the last successful reload (`ReloadPolicy.versionChanged`).
+- **C. Retry.** 1 try + 3 retries at 1s/4s/15s. Home: "Last reload OK … after N tries" / "failed after N tries".
+- **D. One rule per domain.** `.*` + `if-domain` rule dropped (WebKit bug 266328 over-block). Host regex (no resource-type) blocks top-level pages + subresources. 21 rules now, not 42.
+- **E. Trailing dot.** `…youtube\.com\.?[:/?#]`. Compiles in WebKit (`WebKitRuleCompileTests`).
+- **F. Copy.** Home + setup tip: Safari Profiles line, "delete the YouTube app" tip.
+- Verified (Release, fresh iOS 27 sim): build 4 → failed compile (WK code 6) → update to 7 → invidious.io loads → open WebLock (1 reload) → invidious.io, yewtu.be, invidious.io. blocked; example.com and example.com/?q=yewtu.be load. Screenshot: `brand/screens/ios-sim-b7-blocktest.png`.
+
 ## Bundle IDs (update to live app)
 - Live app: **WebLock Focus Blocker** v1.0.1, id6762103160, bundle **`com.ranax.weblock.BlockerExtension`** (found via iTunes search; `com.ranax.KeywordBlockerApp` returned 0 results).
 - This build uses the live ID, so it ships as an **update**. Version 1.1.0 > 1.0.1, build 5.

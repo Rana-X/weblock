@@ -8,12 +8,25 @@ public struct SafariDiagnostics: Equatable, Sendable {
     public var lastReloadAt: Date?
     public var lastReloadError: String?
     public var currentBuild: String?
+    /// Tries the last reload took (retries after errors). `nil`/1 = first try.
+    public var lastReloadAttempts: Int?
+    /// iOS or the app changed since the last successful reload (`ReloadPolicy.versionChanged`).
+    public var reloadOutdated: Bool
 
-    public init(extensionRun: ExtensionRunRecord?, lastReloadAt: Date?, lastReloadError: String?, currentBuild: String?) {
+    public init(
+        extensionRun: ExtensionRunRecord?,
+        lastReloadAt: Date?,
+        lastReloadError: String?,
+        currentBuild: String?,
+        lastReloadAttempts: Int? = nil,
+        reloadOutdated: Bool = false
+    ) {
         self.extensionRun = extensionRun
         self.lastReloadAt = lastReloadAt
         self.lastReloadError = lastReloadError
         self.currentBuild = currentBuild
+        self.lastReloadAttempts = lastReloadAttempts
+        self.reloadOutdated = reloadOutdated
     }
 
     /// Safari ran an extension from an older build than the installed app.
@@ -24,7 +37,7 @@ public struct SafariDiagnostics: Equatable, Sendable {
 
     /// Safari has the real list loaded (not a placeholder, not stale).
     public var looksHealthy: Bool {
-        guard let run = extensionRun, lastReloadError == nil, !isStale else { return false }
+        guard let run = extensionRun, lastReloadError == nil, !isStale, !reloadOutdated else { return false }
         return run.source == .saved || run.source == .defaults
     }
 
@@ -37,6 +50,7 @@ public struct SafariDiagnostics: Equatable, Sendable {
             switch run.source {
             case .saved, .defaults: break
             case .placeholder: out.append("Blocking is paused, so the list is empty.")
+            case .bundled: out.append("It used the built-in default list. Tap Reload to load yours.")
             case .lastResort: out.append("The list could not be built.")
             }
             if isStale, let current = currentBuild {
@@ -45,10 +59,14 @@ public struct SafariDiagnostics: Equatable, Sendable {
         } else {
             out.append("Safari has not asked WebLock for its list yet.")
         }
+        let tries = (lastReloadAttempts ?? 1) > 1 ? " after \(lastReloadAttempts ?? 1) tries" : ""
         if let error = lastReloadError {
-            out.append("Last reload failed: \(error)")
+            out.append("Last reload failed\(tries): \(error)")
         } else if let at = lastReloadAt {
-            out.append("Last reload OK at \(formatTime(at)).")
+            out.append("Last reload OK at \(formatTime(at))\(tries).")
+        }
+        if reloadOutdated && lastReloadError == nil {
+            out.append("iOS or WebLock changed since then. Reload needed.")
         }
         return out
     }

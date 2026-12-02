@@ -12,7 +12,10 @@ public struct ExtensionRunRecord: Codable, Equatable, Sendable {
         case defaults
         /// Blocking is paused / list is empty: one rule that never matches.
         case placeholder
-        /// Encoding failed twice: hand-written last-resort rule.
+        /// Building the list failed (encoding, temp file, attachment): the static
+        /// `blockerList.json` shipped inside the extension (the 21 defaults).
+        case bundled
+        /// Everything failed, even the bundled file: hand-written last-resort rule.
         case lastResort
     }
 
