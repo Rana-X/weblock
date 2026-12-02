@@ -4,7 +4,7 @@ import FamilyControls
 import SwiftUI
 
 /// Screen Time build: 2 short steps + 1 "make it stick" tip.
-/// Safari-only build: 1 step (turn on the Safari switch) + 1 tip.
+/// Safari-only build: 1 step (turn on the Safari switch) + Content Blockers check + 1 tip.
 /// Big text, few words, one thing per screen.
 struct OnboardingView: View {
     @ObservedObject var viewModel: BlockerViewModel
@@ -19,11 +19,13 @@ struct OnboardingView: View {
     @State private var draftSelection = FamilyActivitySelection()
     #else
     enum Step: Int, CaseIterable {
-        case safari, strongest
+        case safari, contentBlockers, strongest
     }
 
     #if DEBUG
-    @State private var step: Step = DemoMode.has("-demoTip") ? .strongest : .safari
+    @State private var step: Step = DemoMode.has("-demoTip")
+        ? .strongest
+        : (DemoMode.has("-demoContentBlockers") ? .contentBlockers : .safari)
     #else
     @State private var step: Step = .safari
     #endif
@@ -93,7 +95,7 @@ struct OnboardingView: View {
     @ViewBuilder
     private var topBar: some View {
         HStack(spacing: 8) {
-            if step == .strongest {
+            if isBlockingOnStep {
                 Chip(text: "Blocking is on", systemImage: "checkmark", tint: Theme.accent)
             } else {
                 #if SCREEN_TIME
@@ -114,6 +116,15 @@ struct OnboardingView: View {
         }
         .frame(minHeight: 44)
         .accessibilityElement(children: .combine)
+    }
+
+    /// Steps shown after "Block now" (blocking is already on).
+    private var isBlockingOnStep: Bool {
+        #if SCREEN_TIME
+        step == .strongest
+        #else
+        step == .strongest || step == .contentBlockers
+        #endif
     }
 
     // MARK: Content
@@ -265,6 +276,25 @@ struct OnboardingView: View {
         ]
     }
 
+    /// Safari's own Content Blockers setting (under "Settings for Websites").
+    /// Off = Safari ignores WebLock even with Allow Extension on.
+    private var contentBlockerSteps: [LocalizedStringKey] {
+        if ProcessInfo.processInfo.operatingSystemVersion.majorVersion >= 18 {
+            return [
+                "Open **Settings**.",
+                "Tap **Apps**, then **Safari**.",
+                "Tap **Content Blockers**.",
+                "Turn on **All Websites** (or **Other Websites**).",
+            ]
+        }
+        return [
+            "Open **Settings**.",
+            "Tap **Safari**.",
+            "Tap **Content Blockers**.",
+            "Turn on **All Websites** (or **Other Websites**).",
+        ]
+    }
+
     @ViewBuilder
     private var content: some View {
         switch step {
@@ -281,6 +311,17 @@ struct OnboardingView: View {
                 .riseIn(delay: 0.1)
             note("Then come back. WebLock checks by itself.")
                 .riseIn(delay: 0.15)
+
+        case .contentBlockers:
+            header("Check Safari's Content Blockers", lines: [
+                "Safari has its own switch.",
+                "If it's off, nothing is blocked.",
+            ])
+            .riseIn()
+            stepsCard(contentBlockerSteps)
+                .riseIn(delay: 0.05)
+            note(SafariBlockerStatus.perSiteGuidance)
+                .riseIn(delay: 0.1)
 
         case .strongest:
             header(safariOn ? "You're set in Safari." : "Saved. One switch left.", lines: [
@@ -353,6 +394,11 @@ struct OnboardingView: View {
                     .disabled(isWorking)
             }
 
+        case .contentBlockers:
+            Button("It's on") { step = .strongest }
+                .buttonStyle(.primary)
+                .accessibilityHint("Goes to the last setup screen.")
+
         case .strongest:
             Button("Done") {
                 viewModel.isShowingSetupTip = false
@@ -361,12 +407,13 @@ struct OnboardingView: View {
         }
     }
 
+    /// Blocking goes on right away; then the Content Blockers check, then the tip.
     private func finishSetup() {
         Task {
             isWorking = true
             await viewModel.completeOnboarding()
             isWorking = false
-            step = .strongest
+            step = .contentBlockers
         }
     }
     #endif

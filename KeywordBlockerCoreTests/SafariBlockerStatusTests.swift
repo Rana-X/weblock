@@ -15,6 +15,27 @@ struct SafariBlockerStatusTests {
         #expect(SafariBlockerStatus(isEnabled: nil) == .unknown)
     }
 
+    /// Root cause on a real iPhone (iOS 27.3): Safari's own Content Blockers setting was Off.
+    @Test func contentBlockersPathPerIOSVersion() {
+        #expect(SafariBlockerStatus.contentBlockersPath(iOSMajorVersion: 27) == "Settings → Apps → Safari → Content Blockers")
+        #expect(SafariBlockerStatus.contentBlockersPath(iOSMajorVersion: 18) == "Settings → Apps → Safari → Content Blockers")
+        #expect(SafariBlockerStatus.contentBlockersPath(iOSMajorVersion: 17) == "Settings → Safari → Content Blockers")
+        #expect(SafariBlockerStatus.perSiteGuidance.contains("Website Settings → Use Content Blockers"))
+    }
+
+    @Test func notBlockingChecklistHasThreeCalmItems() {
+        let items = SafariBlockerStatus.notBlockingChecklist(iOSMajorVersion: 27)
+        #expect(items.count == 3)
+        #expect(items[0].detail == "Settings → Apps → Safari → Content Blockers")
+        #expect(items[1].detail.contains("Website Settings → Use Content Blockers"))
+        #expect(items[2].detail.contains("YouTube app"))
+        #expect(Set(items.map(\.id)).count == 3)
+        for item in items {
+            #expect(!item.title.contains("!"))
+            #expect(!item.detail.contains("!"))
+        }
+    }
+
     @Test func labels() {
         #expect(SafariBlockerStatus.on.label == "On")
         #expect(SafariBlockerStatus.off.label == "Off")

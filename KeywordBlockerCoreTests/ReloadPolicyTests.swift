@@ -18,7 +18,14 @@ struct ReloadPolicyTests {
 
     @Test
     func defaultBackoffIsThreeRetries() {
-        #expect(ReloadPolicy.retryDelays == [1, 4, 15])
+        #expect(ReloadPolicy.retryDelays == [3, 6, 15])
+    }
+
+    /// FB17959360: no two reload calls closer than 3 s, retries included.
+    @Test
+    func retriesNeverComeFasterThanTheMinimumGap() {
+        #expect(ReloadPolicy.minimumGap >= 3)
+        #expect(ReloadPolicy.retryDelays.allSatisfy { $0 >= ReloadPolicy.minimumGap })
     }
 
     @Test
@@ -38,7 +45,7 @@ struct ReloadPolicyTests {
         }
         #expect(outcome.succeeded)
         #expect(outcome.attempts == 3)
-        #expect(log.slept == [1, 4])
+        #expect(log.slept == [3, 6])
     }
 
     @Test
@@ -51,7 +58,7 @@ struct ReloadPolicyTests {
         #expect(!outcome.succeeded)
         #expect(outcome.attempts == 4)
         #expect(outcome.errorMessage == "helper unavailable")
-        #expect(log.slept == [1, 4, 15])
+        #expect(log.slept == [3, 6, 15])
     }
 
     private func metadata(os: String?, build: String?, reloaded: Bool = true) -> ReloadMetadata {
@@ -90,6 +97,56 @@ struct ReloadPolicyTests {
         #expect(decoded.lastKnownExtensionEnabled == true)
         #expect(decoded.lastSuccessfulReloadOSVersion == nil)
         #expect(decoded.lastReloadAttempts == nil)
+    }
+
+    // MARK: Launch / foreground reload only when needed
+
+    private func diagnostics(ran: Bool = true, runBuild: String? = "8", outdated: Bool = false) -> SafariDiagnostics {
+        SafariDiagnostics(
+            extensionRun: ran
+                ? ExtensionRunRecord(ranAt: Date(), ruleCount: 21, byteCount: 1, source: .saved, buildNumber: runBuild)
+                : nil,
+            lastReloadAt: Date(),
+            lastReloadError: nil,
+            currentBuild: "8",
+            reloadOutdated: outdated
+        )
+    }
+
+    @Test
+    func healthySameListNeedsNoReload() {
+        #expect(ReloadPolicy.reloadReason(diagnostics: diagnostics(), lastListFingerprint: "a", currentListFingerprint: "a") == nil)
+    }
+
+    @Test
+    func versionChangeWins() {
+        #expect(ReloadPolicy.reloadReason(diagnostics: diagnostics(outdated: true), lastListFingerprint: "a", currentListFingerprint: "a") == .versionChanged)
+    }
+
+    @Test
+    func extensionNotRunForThisBuildNeedsReload() {
+        #expect(ReloadPolicy.reloadReason(diagnostics: diagnostics(ran: false), lastListFingerprint: "a", currentListFingerprint: "a") == .extensionNotRunThisBuild)
+        #expect(ReloadPolicy.reloadReason(diagnostics: diagnostics(runBuild: "7"), lastListFingerprint: "a", currentListFingerprint: "a") == .extensionNotRunThisBuild)
+    }
+
+    @Test
+    func listChangeNeedsReload() {
+        #expect(ReloadPolicy.reloadReason(diagnostics: diagnostics(), lastListFingerprint: "a", currentListFingerprint: "b") == .listChanged)
+        // Build 7 never stored a fingerprint.
+        #expect(ReloadPolicy.reloadReason(diagnostics: diagnostics(), lastListFingerprint: nil, currentListFingerprint: "b") == .listChanged)
+    }
+
+    @Test
+    func fingerprintIsStableAndSensitive() throws {
+        let compiler = BlockRuleCompiler()
+        let a = try compiler.compileJSONData(from: .defaultValue)
+        let b = try compiler.compileJSONData(from: .defaultValue)
+        var more = BlockSettings.defaultValue
+        more.blockedDomains.append("example.org")
+        let c = try compiler.compileJSONData(from: more)
+        #expect(ReloadPolicy.fingerprint(a) == ReloadPolicy.fingerprint(b))
+        #expect(ReloadPolicy.fingerprint(a) != ReloadPolicy.fingerprint(c))
+        #expect(ReloadPolicy.fingerprint(Data()) == "cbf29ce484222325") // FNV-1a 64 offset basis
     }
 
     @Test

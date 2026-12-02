@@ -5,7 +5,13 @@ import Foundation
 public enum ReloadPolicy {
     /// Waits before each retry of a failed `reloadContentBlocker`: 1 try + up to 3 retries.
     /// Reload fails now and then with "Couldn't communicate with a helper application".
-    public static let retryDelays: [TimeInterval] = [1, 4, 15]
+    /// Every wait is at least `minimumGap`: quick repeat reloads can leave Safari with
+    /// stale rules (FB17959360). Retries happen only after a reload really failed.
+    public static let retryDelays: [TimeInterval] = [3, 6, 15]
+
+    /// Least time between the end of one reload and the start of the next (FB17959360:
+    /// Safari can keep stale rules when reloads overlap or repeat quickly).
+    public static let minimumGap: TimeInterval = 3
 
     /// Background refresh (`BGAppRefreshTask`) identifier. Must be listed in the app's
     /// Info.plist `BGTaskSchedulerPermittedIdentifiers`.
@@ -33,6 +39,43 @@ public enum ReloadPolicy {
         /// `nil` = the last try succeeded.
         public let errorMessage: String?
         public var succeeded: Bool { errorMessage == nil }
+
+        public init(attempts: Int, errorMessage: String?) {
+            self.attempts = attempts
+            self.errorMessage = errorMessage
+        }
+    }
+
+    /// Why a launch / foreground / "Check again" should ask Safari to reload.
+    /// `nil` from `reloadReason` = Safari already has this list from this build: leave it alone.
+    public enum Reason: String, Equatable, Sendable {
+        /// Never reloaded, or iOS / the app changed since the last successful reload.
+        case versionChanged
+        /// Safari never ran the extension, or last ran an older build's extension.
+        case extensionNotRunThisBuild
+        /// The saved list differs from the one Safari got at the last successful reload.
+        case listChanged
+    }
+
+    public static func reloadReason(
+        diagnostics: SafariDiagnostics,
+        lastListFingerprint: String?,
+        currentListFingerprint: String
+    ) -> Reason? {
+        if diagnostics.reloadOutdated { return .versionChanged }
+        if diagnostics.extensionRun == nil || diagnostics.isStale { return .extensionNotRunThisBuild }
+        if lastListFingerprint != currentListFingerprint { return .listChanged }
+        return nil
+    }
+
+    /// Short, stable fingerprint (FNV-1a 64, hex) of the rules JSON.
+    public static func fingerprint(_ data: Data) -> String {
+        var hash: UInt64 = 0xcbf2_9ce4_8422_2325
+        for byte in data {
+            hash ^= UInt64(byte)
+            hash = hash &* 0x0000_0100_0000_01B3
+        }
+        return String(format: "%016llx", hash)
     }
 
     /// Runs `operation`; on error waits `delays[i]` and tries again. Stops early if the
