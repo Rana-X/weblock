@@ -35,6 +35,45 @@ public enum SafariBlockerStatus: Equatable, Sendable {
             : "Settings → Safari → Extensions → WebLock → Allow Extension"
     }
 
+    /// Safari's own Content Blockers setting. Separate from Allow Extension: when it is
+    /// off, Safari ignores every content blocker even though WebLock shows "On" and the
+    /// list loaded fine (seen on a real iPhone, iOS 27.3). It sits under
+    /// "Settings for Websites" in Safari's settings.
+    public static func contentBlockersPath(iOSMajorVersion: Int) -> String {
+        iOSMajorVersion >= 18
+            ? "Settings → Apps → Safari → Content Blockers"
+            : "Settings → Safari → Content Blockers"
+    }
+
+    /// Per-site switch in Safari itself. "Turn Off Content Blockers" for a site sticks.
+    public static let perSiteGuidance =
+        "One site still loads? In Safari: page menu → Website Settings → Use Content Blockers."
+
+    /// One row of the Home "Not blocking?" checklist.
+    public struct ChecklistItem: Equatable, Sendable, Identifiable {
+        public let title: String
+        public let detail: String
+        public var id: String { title }
+    }
+
+    /// Home "Not blocking?" sheet: everything looks loaded, yet a page still opens.
+    public static func notBlockingChecklist(iOSMajorVersion: Int) -> [ChecklistItem] {
+        [
+            ChecklistItem(
+                title: "Safari's Content Blockers is On",
+                detail: contentBlockersPath(iOSMajorVersion: iOSMajorVersion)
+            ),
+            ChecklistItem(
+                title: "This site's Content Blockers is On",
+                detail: "In Safari: page menu → Website Settings → Use Content Blockers"
+            ),
+            ChecklistItem(
+                title: "Use Safari, not other apps",
+                detail: "Delete the YouTube app. Links inside other apps skip Safari."
+            ),
+        ]
+    }
+
     /// Safari Profiles (iOS 17+): extensions are on/off per profile, and iOS reports
     /// "on" when any profile has WebLock on, so the profile in use may still be off.
     public static let profilesGuidance =

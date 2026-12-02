@@ -11,7 +11,7 @@
 - All FamilyControls / ManagedSettings code is behind `#if SCREEN_TIME` (`ScreenTimeService`, picker, shields, `denyAppRemoval`, Screen Time onboarding, Apps section). Safari-only binary does not link either framework.
 - Switch lives in `scripts/generate_xcodeproj.rb` (`VARIANT_SETTINGS`); `AppVariant.hasScreenTime` in Swift.
 - **Safari-only behavior:** content blocker from the same list (21 defaults + user sites, same 50 cap), 1000-tap unlock unchanged.
-  - Onboarding: 1 step "Turn on WebLock in Safari" → tip. Live chip "Safari: On/Off" (`SFContentBlockerManager.getStateOfContentBlocker`), re-checked on every foreground + "Check again".
+  - Onboarding: "Turn on WebLock in Safari" → **Block now** → "Check Safari's Content Blockers" (build 8) → tip. Live chip "Safari: On/Off" (`SFContentBlockerManager.getStateOfContentBlocker`), re-checked on every foreground + "Check again".
   - Path (Apple iPhone User Guide, iOS 27): **Settings → Apps → Safari → Extensions → WebLock → Allow Extension**. iOS 17: Settings → Safari → Extensions → …
   - Home: "Protected in Safari" / "Turn on in Safari". Chip "21 sites · Safari". Line: "Chrome and app blocking come soon." Never says "all browsers" / "everywhere".
   - Status mapping is pure + tested: `KeywordBlockerShared/SafariBlockerStatus.swift`.
@@ -55,6 +55,31 @@
 - **E. Trailing dot.** `…youtube\.com\.?[:/?#]`. Compiles in WebKit (`WebKitRuleCompileTests`).
 - **F. Copy.** Home + setup tip: Safari Profiles line, "delete the YouTube app" tip.
 - Verified (Release, fresh iOS 27 sim): build 4 → failed compile (WK code 6) → update to 7 → invidious.io loads → open WebLock (1 reload) → invidious.io, yewtu.be, invidious.io. blocked; example.com and example.com/?q=yewtu.be load. Screenshot: `brand/screens/ios-sim-b7-blocktest.png`.
+
+## Setup guidance + calmer reloads (build 8)
+- **Root cause on the real iPhone (iOS 27.3):** Safari's own **Content Blockers** setting was **Off**. Safari ignored our compiled list. WebLock showed "On", list loaded, reload OK.
+  - Separate from Allow Extension. Global: **Settings → Apps → Safari → Content Blockers** (under "Settings for Websites"; iOS 17: Settings → Safari → Content Blockers).
+  - Per site: Safari **page menu → Website Settings → Use Content Blockers**.
+  - **Verified iOS 27.0** (runtime `MobileSafariSettings.bundle`, `Safari.strings`): group "Settings for Websites" → "Content Blockers" → toggle "All Websites" (reads "Other Websites" once a site has its own setting, listed under "Configured Websites"). Onboarding step 4 names both.
+  - Research: `docs/IOS27_CONTENT_BLOCKER_FINDINGS.md` (ranked candidates; #1 was it), `docs/SAFARI_BLOCKING_RESEARCH.md`.
+- **Onboarding (Safari-only):** new step after Block now: "Check Safari's Content Blockers". 4 numbered steps + per-site line. Button "It's on" → tip. Copy: `SafariBlockerStatus.contentBlockersPath` / `perSiteGuidance` (tested).
+- **Home "Not blocking?"** (Safari-only): quiet link, shown only when Protected + diagnostics healthy. Sheet, 3 items (`SafariBlockerStatus.notBlockingChecklist`):
+  1. Safari's Content Blockers is On
+  2. This site's Content Blockers is On (Website Settings)
+  3. Use Safari, not other apps / delete the YouTube app
+- **Calmer reloads** (Apple FB17959360: overlapping or quick repeat reloads can leave stale rules):
+  - `ReloadCoalescer` (Shared, `@MainActor`): one reload in flight. Requests during it share **one** follow-up. Follow-up runs only if still needed (or forced).
+  - **≥ 3 s** between reloads (`ReloadPolicy.minimumGap`). Retry waits now **3 / 6 / 15 s** (were 1 / 4 / 15). Retries only after a real failure.
+  - Launch / foreground / pull-to-refresh / "Check again" reload **only when** `ReloadPolicy.reloadReason` says so:
+    - never reloaded, or iOS / build changed (`versionChanged`)
+    - extension never ran, or ran an older build (`extensionNotRunThisBuild`)
+    - list changed: FNV-1a fingerprint of the extension's JSON ≠ `ReloadMetadata.lastSuccessfulReloadListFingerprint` (`listChanged`)
+  - Also reloads when the Safari switch is seen turning on (build 6 fix). Switch known Off → no reload.
+  - `refreshAll` is single-flight (launch fires `.task` + `scenePhase` together → one refresh).
+  - List edits: 400 ms debounce, then reload only if the list differs.
+  - "Reload in Safari" button → `reloadInSafari()`: always reloads (forced), still queued + spaced. Background refresh (~4 h) also forced, also queued.
+- Tests: `ReloadCoalescerTests` (gap, one follow-up, skip, forced), `ReloadPolicyTests` (reason, fingerprint, 3 s floor), `SafariReloadTests` (no reload when unchanged, list edit = 1 reload, switch off = 0, button spaced), `SafariBlockerStatusTests` (paths, checklist).
+- Screenshot: `brand/screens/ios-setup-contentblockers.png` (`-demoOnboarding -demoSafariOn -demoContentBlockers`, Debug Safari-only).
 
 ## Bundle IDs (update to live app)
 - Live app: **WebLock Focus Blocker** v1.0.1, id6762103160, bundle **`com.ranax.weblock.BlockerExtension`** (found via iTunes search; `com.ranax.KeywordBlockerApp` returned 0 results).
@@ -131,12 +156,14 @@
 | Non-WebKit browsers (EU alt engines) | Unknown | Screen Time filter should still apply; verify on device. |
 
 ## Tests
+- Build 8: **100 tests / 12 suites** in `swift test`; **114 tests / 13 suites** in `xcodebuild test` (Debug, fresh iOS 27.0 sim; adds app-hosted `SafariReloadTests`). Older count below.
 - 50 tests / 7 suites (Swift Testing). Green in `swift test` and `xcodebuild test` (Debug). Covers: Safari blocker status mapping, normalization, 50-cap, tap unlock (count, 250 ms floor, 10 s reset, background reset, window at 1000, 2-min expiry, one action, button bounds), www. filter variants, legacy lock-state cleanup, content-blocker JSON + regex.
 - Run: `swift test` (macOS) or `xcodebuild test -scheme KeywordBlockerApp -destination 'platform=iOS Simulator,name=iPhone 17'`.
 
 ## Regenerate project
 - `bundle install --path vendor/bundle && bundle exec ruby scripts/generate_xcodeproj.rb`
-- Team, version (1.1.0), build (6), capabilities are set in that script.
+- Team, version (1.1.0), build (8), capabilities are set in that script.
+- Gems here: `GEM_HOME=<gems> GEM_PATH=<gems> ruby scripts/generate_xcodeproj.rb`, then `git checkout -- KeywordBlocker.xcodeproj/project.xcworkspace`.
 
 ## Device build (2026-12-01)
 - `xcodebuild -destination 'generic/platform=iOS'` (signed, no `-allowProvisioningUpdates`): **BUILD FAILED** — signing only.
@@ -153,5 +180,5 @@
 - App icon: single 1024 universal (`brand/icon-ios-1024.png`, alpha flattened). `scripts/generate_app_icon.swift` is the old icon; don't run it.
 - Home: status hero → unlock (1000 taps) → sites → apps → words. Status + tips + about moved to a Settings sheet (gear).
 - Locked "Remove" opens the tap screen. Remove still guarded in the view model.
-- DEBUG-only launch args (compiled out of Release): `-demoHome`, `-demoTap` (412 taps), `-demoOnboarding`, `-demoScrollBottom`. Demo uses its own defaults suite and never touches Screen Time.
+- DEBUG-only launch args (compiled out of Release): `-demoHome`, `-demoTap` (412 taps), `-demoOnboarding`, `-demoScrollBottom`, `-demoTip`, `-demoContentBlockers` (Safari-only onboarding step). Demo uses its own defaults suite and never touches Screen Time.
 - Screenshots: `brand/screens/ios-*.png`.

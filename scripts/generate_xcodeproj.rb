@@ -20,7 +20,7 @@ DEVELOPMENT_TEAM = "PN9G8W86X6"
 # Live App Store app (checked 2026-12-01): "WebLock Focus Blocker" 1.0.1,
 # bundle com.ranax.weblock.BlockerExtension. This build ships as an update to it.
 MARKETING_VERSION = "1.1.0"
-BUILD_NUMBER = "7"
+BUILD_NUMBER = "8"
 EXTENSION_TARGET_DEVICE_FAMILY = "1,2"
 
 # --- Variants (one codebase, compile-time switch) ---
@@ -207,6 +207,7 @@ shared_sources = [
     "KeywordBlockerShared/ExtensionRunRecord.swift",
     "KeywordBlockerShared/SafariDiagnostics.swift",
     "KeywordBlockerShared/ReloadPolicy.swift",
+    "KeywordBlockerShared/ReloadCoalescer.swift",
 ]
 
 app_sources = [
@@ -239,6 +240,7 @@ test_sources = [
     "KeywordBlockerCoreTests/SafariReloadTests.swift",
     "KeywordBlockerCoreTests/BundledFallbackListTests.swift",
     "KeywordBlockerCoreTests/ReloadPolicyTests.swift",
+    "KeywordBlockerCoreTests/ReloadCoalescerTests.swift",
 ]
 
 support_files = [

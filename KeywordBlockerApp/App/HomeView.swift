@@ -14,6 +14,7 @@ struct HomeView: View {
     @State private var isTapUnlockPresented = false
     @State private var isTurnOffConfirmPresented = false
     @State private var isSettingsPresented = false
+    @State private var isNotBlockingPresented = false
     @State private var showAllSites = false
 
     private let collapsedSiteCount = 6
@@ -73,6 +74,11 @@ struct HomeView: View {
         .sheet(isPresented: $isSettingsPresented) {
             SettingsView(viewModel: viewModel)
         }
+        #if !SCREEN_TIME
+        .sheet(isPresented: $isNotBlockingPresented) {
+            NotBlockingChecklistView()
+        }
+        #endif
         .confirmationDialog("Turn off all blocking?", isPresented: $isTurnOffConfirmPresented, titleVisibility: .visible) {
             Button("Turn off") { viewModel.setBlockingEnabled(false) }
             Button("Keep it on", role: .cancel) {}
@@ -175,11 +181,19 @@ struct HomeView: View {
                 .accessibilityElement(children: .combine)
                 if !viewModel.safariDiagnostics.looksHealthy {
                     Button("Reload in Safari") {
-                        Task { await viewModel.refreshAll() }
+                        Task { await viewModel.reloadInSafari() }
                     }
                     .buttonStyle(.secondary)
                     .accessibilityHint("Asks Safari to load the block list again.")
                 }
+            }
+
+            // Everything looks loaded, yet a page still opens: almost always a Safari
+            // setting (Content Blockers off, globally or for one site) or a non-Safari browser.
+            if isProtected && viewModel.safariDiagnostics.looksHealthy {
+                Button("Not blocking?") { isNotBlockingPresented = true }
+                    .buttonStyle(QuietButtonStyle(color: Theme.accent))
+                    .accessibilityHint("Shows three Safari settings to check.")
             }
 
             if !viewModel.isBlockingEnabled {
@@ -444,3 +458,82 @@ struct AnyButtonStyle: ButtonStyle {
         make(configuration)
     }
 }
+
+#if !SCREEN_TIME
+/// "Not blocking?" sheet: three things to check when Safari has the list but a page
+/// still loads. Big text, one card, one button.
+struct NotBlockingChecklistView: View {
+    @Environment(\.dismiss) private var dismiss
+
+    private var items: [SafariBlockerStatus.ChecklistItem] {
+        SafariBlockerStatus.notBlockingChecklist(
+            iOSMajorVersion: ProcessInfo.processInfo.operatingSystemVersion.majorVersion
+        )
+    }
+
+    var body: some View {
+        VStack(spacing: 0) {
+            ScrollView {
+                VStack(alignment: .leading, spacing: Theme.blockGap) {
+                    VStack(alignment: .leading, spacing: 12) {
+                        Text("Not blocking?")
+                            .textRole(.title)
+                            .foregroundStyle(Theme.ink)
+                            .wraps()
+                            .accessibilityAddTraits(.isHeader)
+                        Text("WebLock is loaded. Check these three.")
+                            .textRole(.body)
+                            .foregroundStyle(Theme.muted)
+                            .wraps()
+                    }
+
+                    VStack(alignment: .leading, spacing: 0) {
+                        ForEach(Array(items.enumerated()), id: \.element.id) { index, item in
+                            if index > 0 { Hairline() }
+                            HStack(alignment: .firstTextBaseline, spacing: 16) {
+                                Text("\(index + 1)")
+                                    .textRole(.body, weight: .semibold)
+                                    .foregroundStyle(Theme.accent)
+                                    .frame(minWidth: 20, alignment: .leading)
+                                    .accessibilityHidden(true)
+                                VStack(alignment: .leading, spacing: 6) {
+                                    Text(item.title)
+                                        .textRole(.body, weight: .semibold)
+                                        .foregroundStyle(Theme.ink)
+                                        .wraps()
+                                    Text(item.detail)
+                                        .textRole(.label)
+                                        .foregroundStyle(Theme.muted)
+                                        .wraps()
+                                }
+                            }
+                            .padding(.vertical, 16)
+                            .accessibilityElement(children: .combine)
+                        }
+                    }
+                    .padding(.horizontal, Theme.cardPadding)
+                    .padding(.vertical, 4)
+                    .frame(maxWidth: .infinity, alignment: .leading)
+                    .background(Theme.surface, in: RoundedRectangle(cornerRadius: Theme.cardRadius, style: .continuous))
+
+                    Text("Then reload the page in Safari.")
+                        .textRole(.label)
+                        .foregroundStyle(Theme.muted)
+                        .wraps()
+                }
+                .padding(.horizontal, Theme.margin)
+                .padding(.top, 32)
+                .padding(.bottom, 24)
+                .frame(maxWidth: .infinity, alignment: .leading)
+            }
+            .scrollBounceBehavior(.basedOnSize)
+
+            Button("Done") { dismiss() }
+                .buttonStyle(.primary)
+                .padding(.horizontal, Theme.margin)
+                .padding(.vertical, 12)
+        }
+        .background(Theme.bg.ignoresSafeArea())
+    }
+}
+#endif

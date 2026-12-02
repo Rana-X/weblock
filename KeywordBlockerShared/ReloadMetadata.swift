@@ -17,6 +17,9 @@ public struct ReloadMetadata: Codable, Equatable, Sendable {
     public var lastSuccessfulReloadBuild: String?
     /// Tries the last reload took (1 = first try; more = retried after errors).
     public var lastReloadAttempts: Int?
+    /// `ReloadPolicy.fingerprint` of the rules JSON Safari got at the last successful
+    /// reload. Differs from the current list = the list changed since.
+    public var lastSuccessfulReloadListFingerprint: String?
 
     public init(
         lastSuccessfulReloadAt: Date?,
@@ -24,7 +27,8 @@ public struct ReloadMetadata: Codable, Equatable, Sendable {
         lastKnownExtensionEnabled: Bool?,
         lastSuccessfulReloadOSVersion: String? = nil,
         lastSuccessfulReloadBuild: String? = nil,
-        lastReloadAttempts: Int? = nil
+        lastReloadAttempts: Int? = nil,
+        lastSuccessfulReloadListFingerprint: String? = nil
     ) {
         self.lastSuccessfulReloadAt = lastSuccessfulReloadAt
         self.lastReloadErrorMessage = lastReloadErrorMessage
@@ -32,5 +36,6 @@ public struct ReloadMetadata: Codable, Equatable, Sendable {
         self.lastSuccessfulReloadOSVersion = lastSuccessfulReloadOSVersion
         self.lastSuccessfulReloadBuild = lastSuccessfulReloadBuild
         self.lastReloadAttempts = lastReloadAttempts
+        self.lastSuccessfulReloadListFingerprint = lastSuccessfulReloadListFingerprint
     }
 }

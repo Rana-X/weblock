@@ -34,8 +34,9 @@ This version blocks in **Safari only**. Never claim Chrome, other browsers or ap
 > Turn it on:
 > 1. Launch WebLock. The first screen shows the steps.
 > 2. Settings → Apps → Safari → Extensions → WebLock → turn on Allow Extension. (iOS 17: Settings → Safari → Extensions → WebLock.)
-> 3. Return to WebLock. The chip shows "Safari: On". Tap Block now, then Done.
-> 4. Open Safari → youtube.com is blocked. 21 YouTube domains are on the list by default.
+> 3. Return to WebLock. The chip shows "Safari: On". Tap Block now.
+> 4. Check Safari's own Content Blockers setting is On: Settings → Apps → Safari → Content Blockers (under "Settings for Websites"; iOS 17: Settings → Safari → Content Blockers). If it is Off, Safari ignores every content blocker. Back in WebLock, tap It's on, then Done.
+> 5. Open Safari → youtube.com is blocked. 21 YouTube domains are on the list by default. If a page still loads, check the per-site switch in Safari: page menu → Website Settings → Use Content Blockers.
 >
 > Adding a site or word is free. Removing one, or turning blocking off, needs an unlock. This friction is the core feature. There is one way to unlock: tap **Tap 1000 times**, then tap the moving button 1000 times, at least 250 ms apart. Stopping for 10 seconds or leaving the app resets the count. At 1000 you get a 2-minute window for one change.
 >

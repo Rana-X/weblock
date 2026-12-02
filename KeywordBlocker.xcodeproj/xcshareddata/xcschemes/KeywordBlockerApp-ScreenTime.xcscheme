@@ -14,7 +14,7 @@
             buildForAnalyzing = "YES">
             <BuildableReference
                BuildableIdentifier = "primary"
-               BlueprintIdentifier = "50E6EB477787E0F54A2292DE"
+               BlueprintIdentifier = "E069C87A96DBD81F22C3C409"
                BuildableName = "KeywordBlockerApp.app"
                BlueprintName = "KeywordBlockerApp"
                ReferencedContainer = "container:KeywordBlocker.xcodeproj">
@@ -30,7 +30,7 @@
       <MacroExpansion>
          <BuildableReference
             BuildableIdentifier = "primary"
-            BlueprintIdentifier = "50E6EB477787E0F54A2292DE"
+            BlueprintIdentifier = "E069C87A96DBD81F22C3C409"
             BuildableName = "KeywordBlockerApp.app"
             BlueprintName = "KeywordBlockerApp"
             ReferencedContainer = "container:KeywordBlocker.xcodeproj">
@@ -41,7 +41,7 @@
             skipped = "NO">
             <BuildableReference
                BuildableIdentifier = "primary"
-               BlueprintIdentifier = "6291ADEDA468FD2814A71EA6"
+               BlueprintIdentifier = "9AFA5849A49D9730D8BF110A"
                BuildableName = "KeywordBlockerTests.xctest"
                BlueprintName = "KeywordBlockerTests"
                ReferencedContainer = "container:KeywordBlocker.xcodeproj">
@@ -63,7 +63,7 @@
          runnableDebuggingMode = "0">
          <BuildableReference
             BuildableIdentifier = "primary"
-            BlueprintIdentifier = "50E6EB477787E0F54A2292DE"
+            BlueprintIdentifier = "E069C87A96DBD81F22C3C409"
             BuildableName = "KeywordBlockerApp.app"
             BlueprintName = "KeywordBlockerApp"
             ReferencedContainer = "container:KeywordBlocker.xcodeproj">
@@ -80,7 +80,7 @@
          runnableDebuggingMode = "0">
          <BuildableReference
             BuildableIdentifier = "primary"
-            BlueprintIdentifier = "50E6EB477787E0F54A2292DE"
+            BlueprintIdentifier = "E069C87A96DBD81F22C3C409"
             BuildableName = "KeywordBlockerApp.app"
             BlueprintName = "KeywordBlockerApp"
             ReferencedContainer = "container:KeywordBlocker.xcodeproj">

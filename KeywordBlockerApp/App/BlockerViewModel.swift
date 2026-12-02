@@ -55,7 +55,23 @@ final class BlockerViewModel: ObservableObject {
     private let retrySleep: (TimeInterval) async -> Void
     private let osVersion: String
     private let currentBuild: String?
+    private let minimumReloadGap: TimeInterval
     private var scheduledReloadTask: Task<Void, Never>?
+    /// Launch fires `.task` and `scenePhase == .active` together: they share one refresh.
+    private var refreshInFlight: Task<Void, Never>?
+
+    /// One reload at a time, ≥ 3 s apart; a reload asked for while one runs waits for a
+    /// single shared follow-up (FB17959360: overlapping / quick repeat reloads can leave
+    /// Safari with stale rules).
+    private lazy var reloads = ReloadCoalescer(
+        minimumGap: minimumReloadGap,
+        sleep: { [weak self] seconds in await self?.retrySleep(seconds) },
+        isStillNeeded: { [weak self] in self?.reloadReason != nil },
+        operation: { [weak self] in
+            guard let self else { return ReloadPolicy.Outcome(attempts: 0, errorMessage: "WebLock closed.") }
+            return await self.runReload()
+        }
+    )
 
     #if DEBUG && SCREEN_TIME
     /// DEBUG only: fake "Screen Time approved" so screens can be shot in the Simulator.
@@ -76,7 +92,8 @@ final class BlockerViewModel: ObservableObject {
             try? await Task.sleep(nanoseconds: UInt64(seconds * 1_000_000_000))
         },
         osVersion: String = ReloadPolicy.osVersionString(),
-        currentBuild: String? = Bundle.main.object(forInfoDictionaryKey: "CFBundleVersion") as? String
+        currentBuild: String? = Bundle.main.object(forInfoDictionaryKey: "CFBundleVersion") as? String,
+        minimumReloadGap: TimeInterval = ReloadPolicy.minimumGap
     ) {
         self.storageService = storageService
         self.tapUnlock = tapUnlock
@@ -89,6 +106,7 @@ final class BlockerViewModel: ObservableObject {
         self.retrySleep = retrySleep
         self.osVersion = osVersion
         self.currentBuild = currentBuild
+        self.minimumReloadGap = minimumReloadGap
 
         let settings = storageService.load()
         isBlockingEnabled = settings.isBlockingEnabled
@@ -169,8 +187,20 @@ final class BlockerViewModel: ObservableObject {
     // MARK: - Lifecycle
 
     /// Called on launch and every time the app comes to the front.
-    /// Re-applies everything so nothing can drift.
+    /// Re-applies everything so nothing can drift. Asks Safari to reload only when needed
+    /// (see `reloadReason`); calls that overlap share one refresh.
     func refreshAll() async {
+        if let running = refreshInFlight {
+            await running.value
+            return
+        }
+        let task = Task { @MainActor in await self.runRefreshAll() }
+        refreshInFlight = task
+        await task.value
+        refreshInFlight = nil
+    }
+
+    private func runRefreshAll() async {
         tick()
         let settings = storageService.load()
         isBlockingEnabled = settings.isBlockingEnabled
@@ -181,7 +211,7 @@ final class BlockerViewModel: ObservableObject {
         refreshScreenTimeStatus()
         #endif
         applyScreenTime()
-        await performReload()
+        await refreshExtensionState()
     }
 
     func tick() {
@@ -201,8 +231,9 @@ final class BlockerViewModel: ObservableObject {
     /// `BGAppRefreshTask`: asks Safari to recompile the list while the app is closed.
     /// No public API says whether Safari holds a compiled list, and after an iOS update
     /// (or a failed self-recompile) only our reload fixes it, so do it regularly.
+    /// iOS spaces these hours apart; it still goes through the one-at-a-time queue.
     func backgroundRefresh() async {
-        await performReload()
+        await reloads.request(force: true)
     }
 
     // MARK: - Screen Time
@@ -408,26 +439,45 @@ final class BlockerViewModel: ObservableObject {
     var safariStatus: SafariBlockerStatus { SafariBlockerStatus(isEnabled: extensionIsEnabled) }
     var safariStatusText: String { safariStatus.label }
 
-    /// Checks the Safari switch. If it is on but Safari has not loaded this build's list,
-    /// asks Safari to load it.
+    /// Checks the Safari switch. Reloads only if it just turned on, or Safari needs the
+    /// list (`reloadReason`). Switch off → no reload (Safari ignores the list; the reload
+    /// comes when the switch turns on).
     ///
-    /// Why: Safari compiles a content blocker on its own only ONCE, ever ("Already attempted
-    /// to re-compile ... once" in the Safari log). Build 4 used that one try on an empty list
-    /// and failed, so Safari kept no list. After that, turning WebLock on in Settings,
-    /// relaunching Safari or updating the app never compiles it again: only
-    /// `reloadContentBlocker` does. "Check again" used to only read the switch.
+    /// Why reload at all: Safari compiles a content blocker on its own only ONCE, ever
+    /// ("Already attempted to re-compile ... once" in the Safari log). Build 4 used that one
+    /// try on an empty list and failed, so Safari kept no list. After that, turning WebLock
+    /// on in Settings, relaunching Safari or updating the app never compiles it again: only
+    /// `reloadContentBlocker` does.
     func refreshExtensionState() async {
         let wasOn = extensionIsEnabled == true
         await lookUpExtensionState()
-        if extensionIsEnabled == true && (!wasOn || safariNeedsList) {
-            await performReload()
+        guard extensionIsEnabled != false else { return }
+        let turnedOn = extensionIsEnabled == true && !wasOn
+        if turnedOn || reloadReason != nil {
+            await reloads.request(force: turnedOn)
         }
     }
 
-    /// Safari never ran the extension, ran an older build's extension, or iOS / the app
-    /// changed since the last successful reload.
-    var safariNeedsList: Bool {
-        safariDiagnostics.extensionRun == nil || safariDiagnostics.isStale || safariDiagnostics.reloadOutdated
+    /// The user's "Reload in Safari" button: always reloads (still one at a time, ≥ 3 s apart).
+    func reloadInSafari() async {
+        await reloads.request(force: true)
+    }
+
+    /// Why Safari needs a reload right now, or `nil` if it already has this list from
+    /// this build on this iOS.
+    var reloadReason: ReloadPolicy.Reason? {
+        ReloadPolicy.reloadReason(
+            diagnostics: safariDiagnostics,
+            lastListFingerprint: storageService.loadReloadMetadata().lastSuccessfulReloadListFingerprint,
+            currentListFingerprint: currentListFingerprint()
+        )
+    }
+
+    var safariNeedsList: Bool { reloadReason != nil }
+
+    /// Fingerprint of exactly what the extension hands Safari for the saved settings.
+    private func currentListFingerprint() -> String {
+        ReloadPolicy.fingerprint(ContentBlockerRules.output(storage: storageService).data)
     }
 
     private func lookUpExtensionState() async {
@@ -460,46 +510,38 @@ final class BlockerViewModel: ObservableObject {
         scheduleReload()
     }
 
+    /// List edits: wait 400 ms so quick edits make one reload, then reload if the list
+    /// Safari has is now different (and the switch isn't known to be off).
     private func scheduleReload() {
         scheduledReloadTask?.cancel()
         scheduledReloadTask = Task { [weak self] in
             try? await Task.sleep(for: .milliseconds(400))
             guard !Task.isCancelled, let self else { return }
-            await self.performReload()
+            guard self.extensionIsEnabled != false, self.reloadReason != nil else { return }
+            await self.reloads.request()
         }
     }
 
-    /// One reload at a time: launch fires `.task` and `scenePhase == .active` together,
-    /// and overlapping reloads of the same blocker can fail on device. Callers that arrive
-    /// while one is running wait for it instead of starting another.
-    private var inFlightReload: Task<Void, Never>?
-
-    private func performReload() async {
-        if let running = inFlightReload {
-            await running.value
-            return
-        }
-        let task = Task { @MainActor in
-            // Transient "couldn't communicate with a helper" errors: retry 1s, 4s, 15s.
-            let outcome = await ReloadPolicy.runWithRetry(
-                delays: self.retryDelays,
-                sleep: self.retrySleep,
-                operation: self.reloadAction
-            )
-            self.lastReloadErrorMessage = outcome.errorMessage
-            self.lastReloadAttempts = outcome.attempts
-            self.persistReloadMetadata(didReloadSucceed: outcome.succeeded)
-            await self.lookUpExtensionState()
-        }
-        inFlightReload = task
-        await task.value
-        inFlightReload = nil
+    /// One reload (run by `reloads`, never directly). Transient "couldn't communicate with
+    /// a helper" errors: retry after 3 s, 6 s, 15 s. Success → remember iOS, build and list.
+    private func runReload() async -> ReloadPolicy.Outcome {
+        let fingerprint = currentListFingerprint() // what the extension will read now
+        let outcome = await ReloadPolicy.runWithRetry(
+            delays: retryDelays,
+            sleep: retrySleep,
+            operation: reloadAction
+        )
+        lastReloadErrorMessage = outcome.errorMessage
+        lastReloadAttempts = outcome.attempts
+        persistReloadMetadata(didReloadSucceed: outcome.succeeded, listFingerprint: fingerprint)
+        await lookUpExtensionState()
+        return outcome
     }
 
     /// Tries the last reload took (shown on Home when > 1).
     private var lastReloadAttempts: Int?
 
-    private func persistReloadMetadata(didReloadSucceed: Bool = false) {
+    private func persistReloadMetadata(didReloadSucceed: Bool = false, listFingerprint: String? = nil) {
         let old = storageService.loadReloadMetadata()
         let metadata = ReloadMetadata(
             lastSuccessfulReloadAt: didReloadSucceed ? Date() : old.lastSuccessfulReloadAt,
@@ -507,7 +549,10 @@ final class BlockerViewModel: ObservableObject {
             lastKnownExtensionEnabled: extensionIsEnabled,
             lastSuccessfulReloadOSVersion: didReloadSucceed ? osVersion : old.lastSuccessfulReloadOSVersion,
             lastSuccessfulReloadBuild: didReloadSucceed ? currentBuild : old.lastSuccessfulReloadBuild,
-            lastReloadAttempts: lastReloadAttempts ?? old.lastReloadAttempts
+            lastReloadAttempts: lastReloadAttempts ?? old.lastReloadAttempts,
+            lastSuccessfulReloadListFingerprint: didReloadSucceed
+                ? (listFingerprint ?? old.lastSuccessfulReloadListFingerprint)
+                : old.lastSuccessfulReloadListFingerprint
         )
         try? storageService.saveReloadMetadata(metadata)
         refreshDiagnostics()
@@ -536,6 +581,7 @@ final class BlockerViewModel: ObservableObject {
 /// Modifiers (App Store screenshots):
 ///  -demoSafariOn    onboarding: Safari switch shows On
 ///  -demoTip         onboarding: open on the final tip screen (Safari-only build)
+///  -demoContentBlockers onboarding: open on the "Check Safari's Content Blockers" step (Safari-only build)
 ///  -demoExtraSites  home: add a few user sites to the sample list
 ///  -demoScrollY 0.9 home: initial scroll position, 0 = top, 1 = bottom
 enum DemoMode: String {

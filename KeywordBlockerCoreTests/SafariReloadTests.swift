@@ -23,7 +23,8 @@ struct SafariReloadTests {
         _ counter: Counter,
         extensionRan: Bool = false,
         storageSuite: String? = nil,
-        osVersion: String = "27.3.0"
+        osVersion: String = "27.3.0",
+        minimumReloadGap: TimeInterval = ReloadPolicy.minimumGap
     ) throws -> (BlockerViewModel, UserDefaults, String) {
         let suite = storageSuite ?? "SafariReloadTests.\(UUID().uuidString)"
         let defaults = try #require(UserDefaults(suiteName: suite))
@@ -45,7 +46,8 @@ struct SafariReloadTests {
             },
             stateLookupAction: { counter.enabled },
             retrySleep: { counter.slept.append($0) },
-            osVersion: osVersion
+            osVersion: osVersion,
+            minimumReloadGap: minimumReloadGap
         )
         return (model, defaults, suite)
     }
@@ -101,8 +103,7 @@ struct SafariReloadTests {
         async let a: Void = model.refreshAll()
         async let b: Void = model.refreshAll()
         _ = await (a, b)
-        #expect(counter.reloads <= 2)
-        #expect(counter.reloads >= 1)
+        #expect(counter.reloads == 1) // launch fires .task + scenePhase: one refresh, one reload
     }
 
     @Test
@@ -115,7 +116,7 @@ struct SafariReloadTests {
 
         await model.refreshAll()
         #expect(counter.reloads == 3)
-        #expect(counter.slept == [1, 4])
+        #expect(counter.slept == [3, 6])
         #expect(model.safariDiagnostics.lastReloadError == nil)
         #expect(model.safariDiagnostics.lastReloadAttempts == 3)
         #expect(model.safariDiagnostics.lines(formatTime: { _ in "t" }).contains("Last reload OK at t after 3 tries."))
@@ -131,7 +132,7 @@ struct SafariReloadTests {
 
         await model.refreshAll()
         #expect(counter.reloads == 4) // 1 try + 3 retries
-        #expect(counter.slept == [1, 4, 15])
+        #expect(counter.slept == [3, 6, 15])
         #expect(!model.safariDiagnostics.looksHealthy)
         #expect(model.safariDiagnostics.lines(formatTime: { _ in "t" }).last
             == "Last reload failed after 4 tries: Couldn't communicate with a helper application.")
@@ -156,6 +157,84 @@ struct SafariReloadTests {
         await after.refreshExtensionState()
         #expect(counter.reloads == 2)
         #expect(!after.safariNeedsList)
+    }
+
+    // MARK: Calmer reloads (build 8, FB17959360)
+
+    @Test
+    func launchAndForegroundSkipReloadWhenNothingChanged() async throws {
+        let counter = Counter()
+        counter.enabled = true
+        let (model, defaults, suite) = try makeModel(counter, extensionRan: true)
+        defer { defaults.removePersistentDomain(forName: suite) }
+
+        await model.refreshAll() // launch: never reloaded → 1 reload
+        #expect(counter.reloads == 1)
+        await model.refreshAll() // foreground: same build, iOS, list → none
+        await model.refreshAll()
+        #expect(counter.reloads == 1)
+        #expect(model.reloadReason == nil)
+    }
+
+    @Test
+    func listChangeTriggersOneReload() async throws {
+        let counter = Counter()
+        counter.enabled = true
+        let (model, defaults, suite) = try makeModel(counter, extensionRan: true, minimumReloadGap: 0)
+        defer { defaults.removePersistentDomain(forName: suite) }
+        await model.refreshAll()
+        #expect(counter.reloads == 1)
+
+        model.newDomain = "example.org"
+        model.addDomain()
+        #expect(model.reloadReason == .listChanged)
+        await model.refreshAll() // foreground right after the edit
+        #expect(counter.reloads == 2)
+        try await Task.sleep(for: .milliseconds(700)) // the edit's own debounced reload
+        #expect(counter.reloads == 2) // already covered: no second reload
+        #expect(model.reloadReason == nil)
+    }
+
+    @Test
+    func switchOffMeansNoReload() async throws {
+        let counter = Counter()
+        let (model, defaults, suite) = try makeModel(counter)
+        defer { defaults.removePersistentDomain(forName: suite) }
+        await model.refreshAll()
+        await model.refreshAll()
+        #expect(counter.reloads == 0)
+    }
+
+    @Test
+    func reloadButtonAlwaysReloadsButSpaced() async throws {
+        let counter = Counter()
+        counter.enabled = true
+        let (model, defaults, suite) = try makeModel(counter, extensionRan: true)
+        defer { defaults.removePersistentDomain(forName: suite) }
+        await model.refreshAll()
+        #expect(model.reloadReason == nil)
+
+        await model.reloadInSafari() // healthy, still reloads
+        #expect(counter.reloads == 2)
+        // Second reload came right after the first: it waited out the gap first.
+        #expect(counter.slept.count == 1)
+        #expect((counter.slept.first ?? 0) > 2.5)
+        #expect((counter.slept.first ?? 0) <= ReloadPolicy.minimumGap)
+    }
+
+    @Test
+    func overlappingButtonTapsShareOneFollowUp() async throws {
+        let counter = Counter()
+        counter.enabled = true
+        let (model, defaults, suite) = try makeModel(counter, extensionRan: true, minimumReloadGap: 0)
+        defer { defaults.removePersistentDomain(forName: suite) }
+
+        async let a: Void = model.reloadInSafari()
+        async let b: Void = model.reloadInSafari()
+        async let c: Void = model.reloadInSafari()
+        _ = await (a, b, c)
+        #expect(counter.reloads <= 2) // one in flight + one shared follow-up
+        #expect(counter.reloads >= 1)
     }
 
     @Test
