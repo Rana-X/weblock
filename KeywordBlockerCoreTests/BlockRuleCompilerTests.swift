@@ -16,7 +16,7 @@ struct BlockRuleCompilerTests {
     }
 
     @Test
-    func disabledSettingsProduceNoRules() {
+    func disabledSettingsProduceOnlyThePlaceholder() {
         let compiler = BlockRuleCompiler()
         let settings = BlockSettings(
             blockedDomains: ["netflix.com"],
@@ -24,7 +24,8 @@ struct BlockRuleCompilerTests {
             isBlockingEnabled: false
         )
 
-        #expect(compiler.compileRules(from: settings).isEmpty)
+        // Safari rejects an empty list ("Empty extension"), so paused = one never-matching rule.
+        #expect(compiler.compileRules(from: settings) == [BlockRuleCompiler.placeholderRule])
     }
 
     @Test
@@ -48,7 +49,7 @@ struct BlockRuleCompilerTests {
     func keywordEscapingHandlesSpecialCharacters() {
         let compiler = BlockRuleCompiler()
         let pattern = compiler.keywordPattern(for: "c++ guide")
-        #expect(pattern == #"c\+\+(?:%20|\+|\s|[-_])+guide"#)
+        #expect(pattern == #"c\+\+[-_+%20]+guide"#)
     }
 
     @Test
@@ -66,7 +67,7 @@ struct BlockRuleCompilerTests {
         #expect(rules[0].trigger.ifDomain == ["youtube.com", "*youtube.com"])
         #expect(rules[0].trigger.resourceType == ["document"])
         #expect(rules[1].trigger.resourceType == nil)
-        #expect(rules[2].trigger.urlFilter == #"movie(?:%20|\+|\s|[-_])+reviews"#)
+        #expect(rules[2].trigger.urlFilter == #"movie[-_+%20]+reviews"#)
         #expect(rules[2].trigger.resourceType == ["document"])
     }
 

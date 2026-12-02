@@ -2,8 +2,11 @@ import Foundation
 
 public struct BlockSettings: Codable, Equatable, Sendable {
     public static let currentSchemaVersion = 1
+    /// Used when nothing is saved yet (app never opened / onboarding not finished) or the
+    /// saved blob can't be decoded. Blocks the default list so the Safari content blocker
+    /// works the moment it is switched on, before the app has written anything.
     public static let defaultValue = BlockSettings(
-        blockedDomains: [],
+        blockedDomains: AppConfiguration.defaultBlockedDomains,
         blockedKeywords: [],
         isBlockingEnabled: true,
         schemaVersion: currentSchemaVersion
