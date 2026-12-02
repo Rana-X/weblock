@@ -70,15 +70,46 @@ struct ContentBlockerJSONTests {
     }
 
     @Test
-    func pausedProducesEmptyList() throws {
+    func pausedProducesOnlyThePlaceholder() throws {
         let rules = try json(BlockSettings(blockedDomains: ["youtube.com"], blockedKeywords: ["x"], isBlockingEnabled: false))
-        #expect(rules.isEmpty)
+        #expect(rules.count == 1)
+        let trigger = try #require(rules.first?["trigger"] as? [String: Any])
+        #expect(trigger["url-filter"] as? String == BlockRuleCompiler.placeholderRule.trigger.urlFilter)
     }
 
     @Test
-    func emptyListIsValidJSONArray() throws {
-        let data = try compiler.compileJSONData(from: .defaultValue)
-        let array = try JSONSerialization.jsonObject(with: data) as? [Any]
-        #expect(array?.isEmpty == true)
+    func listIsNeverEmpty() throws {
+        let empty = BlockSettings(blockedDomains: [], blockedKeywords: [], isBlockingEnabled: true)
+        #expect(try json(empty).count == 1)
+    }
+
+    @Test
+    func defaultSettingsBlockTheDefaultList() throws {
+        // Nothing saved yet (extension switched on before the app finished setup).
+        let rules = try json(.defaultValue)
+        #expect(rules.count == AppConfiguration.defaultBlockedDomains.count * 2)
+    }
+
+    @Test(arguments: [
+        ("https://www.google.com/search?q=movie+trailer", true),
+        ("https://www.google.com/search?q=movie%20trailer", true),
+        ("https://example.com/movie-trailer", true),
+        ("https://example.com/movie_trailer", true),
+        ("https://example.com/movietrailer", false),
+        ("https://example.com/movie/trailer", false),
+    ])
+    func multiWordKeywordMatchesCommonSeparators(url: String, shouldMatch: Bool) throws {
+        let regex = try NSRegularExpression(pattern: compiler.keywordPattern(for: "movie trailer"), options: [.caseInsensitive])
+        #expect((regex.firstMatch(in: url, range: NSRange(url.startIndex..., in: url)) != nil) == shouldMatch)
+    }
+
+    @Test
+    func nonASCIIKeywordIsPercentEncoded() {
+        #expect(compiler.keywordPattern(for: "café") == "caf%C3%A9")
+    }
+
+    @Test(arguments: ["a|b", "(?:a)", "\\s", "a{2}", "é", ""])
+    func unsupportedPatternsAreRejected(pattern: String) {
+        #expect(!BlockRuleCompiler.isSupportedByWebKit(pattern))
     }
 }

@@ -161,6 +161,18 @@ struct HomeView: View {
                 .accessibilityHint("Checks if WebLock is on in Safari.")
             }
 
+            // Safari reports "on" even when it rejected the list, so show the reload error.
+            if viewModel.safariStatus.isOn, let reloadError = viewModel.lastReloadErrorMessage {
+                Text("Safari couldn't load the block list: \(reloadError)")
+                    .textRole(.label)
+                    .foregroundStyle(Theme.muted)
+                    .wraps()
+                Button("Try again") {
+                    Task { await viewModel.refreshAll() }
+                }
+                .buttonStyle(.secondary)
+            }
+
             if !viewModel.isBlockingEnabled {
                 Button("Turn blocking on") { viewModel.setBlockingEnabled(true) }
                     .buttonStyle(.primary)

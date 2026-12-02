@@ -20,9 +20,16 @@
 - Safari-only Debug (screenshots/tests): add `SWIFT_ACTIVE_COMPILATION_CONDITIONS=DEBUG` to `xcodebuild`.
 - Screenshots: `brand/screens/ios-safari-onboarding.png`, `ios-safari-home.png`.
 
+## Safari blocking fix (build 5)
+- **Bug (build 4):** Safari switched on before "Block now" → extension returned `[]` → Safari: `Rule list compilation failed: Empty extension.` Nothing blocked; app still showed "Safari: On".
+- Also: any multi-word keyword used `(?:%20|\+|\s|[-_])+` → WebKit "Disjunctions are not supported" → whole list rejected.
+- **Fix:** nothing saved/corrupt → 21 defaults (`BlockSettings.defaultValue`). Paused/empty → 1 never-matching placeholder rule. Keyword separator `[-_+%20]+`; non-ASCII → `%XX`; unsupported regex dropped.
+- Extension path shared: `ContentBlockerRules.jsonData()`. Reload errors logged (`com.ranax.weblock`) and shown on Home.
+- Guard: `WebKitRuleCompileTests` compiles every settings shape with `WKContentRuleListStore` (swift test + iOS sim).
+
 ## Bundle IDs (update to live app)
 - Live app: **WebLock Focus Blocker** v1.0.1, id6762103160, bundle **`com.ranax.weblock.BlockerExtension`** (found via iTunes search; `com.ranax.KeywordBlockerApp` returned 0 results).
-- This build uses the live ID, so it ships as an **update**. Version 1.1.0 > 1.0.1, build 4.
+- This build uses the live ID, so it ships as an **update**. Version 1.1.0 > 1.0.1, build 5.
 
 | Target | Bundle ID |
 |---|---|

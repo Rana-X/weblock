@@ -16,7 +16,7 @@ Ships as an **update** to the live app **WebLock Focus Blocker** (id6762103160).
 |---|---|
 | Scheme **KeywordBlockerApp** → Archive (config **Release**) | Scheme **KeywordBlockerApp-ScreenTime** → Archive (config **Release-ScreenTime**) |
 | Safari-only. No Family Controls entitlement. | Full Screen Time: every browser + app shields. |
-| 1.1.0 build 4 | Bump build (e.g. 1.2.0 / 5) in `scripts/generate_xcodeproj.rb`, regenerate |
+| 1.1.0 build 5 | Bump build (e.g. 1.2.0 / 5) in `scripts/generate_xcodeproj.rb`, regenerate |
 | Use "Safari-only" What's New + review notes below | Use the Screen Time What's New + review notes below |
 
 - Safari-only: skip §0 (entitlement) — not needed.

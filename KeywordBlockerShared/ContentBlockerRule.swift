@@ -1,7 +1,7 @@
 import Foundation
 
-public struct ContentBlockerRule: Encodable, Equatable {
-    public struct Trigger: Encodable, Equatable {
+public struct ContentBlockerRule: Encodable, Equatable, Sendable {
+    public struct Trigger: Encodable, Equatable, Sendable {
         public let urlFilter: String
         public let ifDomain: [String]?
         public let resourceType: [String]?
@@ -27,7 +27,7 @@ public struct ContentBlockerRule: Encodable, Equatable {
         }
     }
 
-    public struct Action: Encodable, Equatable {
+    public struct Action: Encodable, Equatable, Sendable {
         public let type: String
 
         public init(type: String = "block") {
