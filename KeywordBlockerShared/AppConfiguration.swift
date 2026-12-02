@@ -4,6 +4,8 @@ public enum AppConfiguration {
     public static let appGroupIdentifier = "group.com.ranax.weblock.shared"
     public static let storageKey = "BlockSettings"
     public static let reloadMetadataKey = "ReloadMetadata"
+    /// Written by the Safari extension each time it runs (`ExtensionRunRecord`).
+    public static let extensionRunKey = "ExtensionRun"
     /// Builds 1–3 saved a 24h-wait unlock here. No longer read; removed on launch.
     public static let legacyLockStateKey = "LockState"
     public static let appSelectionKey = "AppSelection"

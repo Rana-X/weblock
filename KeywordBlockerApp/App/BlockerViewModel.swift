@@ -40,6 +40,10 @@ final class BlockerViewModel: ObservableObject {
     // Safari extension
     @Published private(set) var extensionIsEnabled: Bool?
     @Published private(set) var lastReloadErrorMessage: String?
+    /// On-device answer to "did Safari actually load our list?" (shown on Home).
+    @Published private(set) var safariDiagnostics = SafariDiagnostics(
+        extensionRun: nil, lastReloadAt: nil, lastReloadError: nil, currentBuild: nil
+    )
 
     private let storageService: StorageService
     #if SCREEN_TIME
@@ -82,6 +86,7 @@ final class BlockerViewModel: ObservableObject {
         storageService.removeLegacyLockState()
         isOnboardingComplete = storageService.isOnboardingComplete
         extensionIsEnabled = storageService.loadReloadMetadata().lastKnownExtensionEnabled
+        refreshDiagnostics()
         #if SCREEN_TIME
         refreshScreenTimeStatus()
         #endif
@@ -382,7 +387,28 @@ final class BlockerViewModel: ObservableObject {
     var safariStatus: SafariBlockerStatus { SafariBlockerStatus(isEnabled: extensionIsEnabled) }
     var safariStatusText: String { safariStatus.label }
 
+    /// Checks the Safari switch. If it is on but Safari has not loaded this build's list,
+    /// asks Safari to load it.
+    ///
+    /// Why: Safari compiles a content blocker on its own only ONCE, ever ("Already attempted
+    /// to re-compile ... once" in the Safari log). Build 4 used that one try on an empty list
+    /// and failed, so Safari kept no list. After that, turning WebLock on in Settings,
+    /// relaunching Safari or updating the app never compiles it again: only
+    /// `reloadContentBlocker` does. "Check again" used to only read the switch.
     func refreshExtensionState() async {
+        let wasOn = extensionIsEnabled == true
+        await lookUpExtensionState()
+        if extensionIsEnabled == true && (!wasOn || safariNeedsList) {
+            await performReload()
+        }
+    }
+
+    /// Safari never ran the extension, or ran an older build's extension.
+    var safariNeedsList: Bool {
+        safariDiagnostics.extensionRun == nil || safariDiagnostics.isStale
+    }
+
+    private func lookUpExtensionState() async {
         do {
             extensionIsEnabled = try await stateLookupAction()
         } catch {
@@ -421,24 +447,50 @@ final class BlockerViewModel: ObservableObject {
         }
     }
 
+    /// One reload at a time: launch fires `.task` and `scenePhase == .active` together,
+    /// and overlapping reloads of the same blocker can fail on device. Callers that arrive
+    /// while one is running wait for it instead of starting another.
+    private var inFlightReload: Task<Void, Never>?
+
     private func performReload() async {
-        do {
-            try await reloadAction()
-            lastReloadErrorMessage = nil
-        } catch {
-            lastReloadErrorMessage = error.localizedDescription
+        if let running = inFlightReload {
+            await running.value
+            return
         }
-        await refreshExtensionState()
+        let task = Task { @MainActor in
+            do {
+                try await self.reloadAction()
+                self.lastReloadErrorMessage = nil
+                self.persistReloadMetadata(didReloadSucceed: true)
+            } catch {
+                self.lastReloadErrorMessage = error.localizedDescription
+            }
+            await self.lookUpExtensionState()
+        }
+        inFlightReload = task
+        await task.value
+        inFlightReload = nil
     }
 
-    private func persistReloadMetadata() {
+    private func persistReloadMetadata(didReloadSucceed: Bool = false) {
         let old = storageService.loadReloadMetadata()
         let metadata = ReloadMetadata(
-            lastSuccessfulReloadAt: lastReloadErrorMessage == nil ? Date() : old.lastSuccessfulReloadAt,
+            lastSuccessfulReloadAt: didReloadSucceed ? Date() : old.lastSuccessfulReloadAt,
             lastReloadErrorMessage: lastReloadErrorMessage,
             lastKnownExtensionEnabled: extensionIsEnabled
         )
         try? storageService.saveReloadMetadata(metadata)
+        refreshDiagnostics()
+    }
+
+    private func refreshDiagnostics() {
+        let metadata = storageService.loadReloadMetadata()
+        safariDiagnostics = SafariDiagnostics(
+            extensionRun: storageService.loadExtensionRun(),
+            lastReloadAt: metadata.lastSuccessfulReloadAt,
+            lastReloadError: metadata.lastReloadErrorMessage,
+            currentBuild: Bundle.main.object(forInfoDictionaryKey: "CFBundleVersion") as? String
+        )
     }
 }
 
