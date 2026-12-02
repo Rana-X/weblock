@@ -161,16 +161,25 @@ struct HomeView: View {
                 .accessibilityHint("Checks if WebLock is on in Safari.")
             }
 
-            // Safari reports "on" even when it rejected the list, so show the reload error.
-            if viewModel.safariStatus.isOn, let reloadError = viewModel.lastReloadErrorMessage {
-                Text("Safari couldn't load the block list: \(reloadError)")
-                    .textRole(.label)
-                    .foregroundStyle(Theme.muted)
-                    .wraps()
-                Button("Try again") {
-                    Task { await viewModel.refreshAll() }
+            // Safari reports "on" even when it has no list loaded, so show what really happened:
+            // when Safari last ran the extension, how many rules, which build, last reload result.
+            if viewModel.safariStatus.isOn {
+                VStack(alignment: .leading, spacing: 4) {
+                    ForEach(viewModel.safariDiagnostics.lines(formatTime: Self.diagnosticTime), id: \.self) { line in
+                        Text(line)
+                            .textRole(.label)
+                            .foregroundStyle(Theme.muted)
+                            .wraps()
+                    }
                 }
-                .buttonStyle(.secondary)
+                .accessibilityElement(children: .combine)
+                if !viewModel.safariDiagnostics.looksHealthy {
+                    Button("Reload in Safari") {
+                        Task { await viewModel.refreshAll() }
+                    }
+                    .buttonStyle(.secondary)
+                    .accessibilityHint("Asks Safari to load the block list again.")
+                }
             }
 
             if !viewModel.isBlockingEnabled {
@@ -185,6 +194,11 @@ struct HomeView: View {
             #endif
         }
         .card(padding: 24, raised: true)
+    }
+
+    /// "Today 3:04 PM" style, short.
+    private static func diagnosticTime(_ date: Date) -> String {
+        date.formatted(date: Calendar.current.isDateInToday(date) ? .omitted : .abbreviated, time: .shortened)
     }
 
     private var chips: some View {

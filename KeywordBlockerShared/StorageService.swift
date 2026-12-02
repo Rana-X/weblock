@@ -15,9 +15,14 @@ public final class StorageService {
     }
 
     public func load() -> BlockSettings {
+        loadSaved() ?? .defaultValue
+    }
+
+    /// The saved settings, or `nil` when nothing is saved or the blob can't be decoded.
+    public func loadSaved() -> BlockSettings? {
         guard let data = defaults.data(forKey: AppConfiguration.storageKey),
               let settings = try? decoder.decode(BlockSettings.self, from: data) else {
-            return .defaultValue
+            return nil
         }
 
         return settings.normalized()
@@ -40,6 +45,17 @@ public final class StorageService {
     public func saveReloadMetadata(_ metadata: ReloadMetadata) throws {
         let data = try encoder.encode(metadata)
         defaults.set(data, forKey: AppConfiguration.reloadMetadataKey)
+    }
+
+    /// Last time Safari ran the content blocker extension (written by the extension).
+    public func loadExtensionRun() -> ExtensionRunRecord? {
+        guard let data = defaults.data(forKey: AppConfiguration.extensionRunKey) else { return nil }
+        return try? decoder.decode(ExtensionRunRecord.self, from: data)
+    }
+
+    public func saveExtensionRun(_ record: ExtensionRunRecord) {
+        guard let data = try? encoder.encode(record) else { return }
+        defaults.set(data, forKey: AppConfiguration.extensionRunKey)
     }
 
     /// Drops the old 24h-wait lock state saved by earlier builds. Never decoded, so any

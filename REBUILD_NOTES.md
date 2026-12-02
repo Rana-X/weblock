@@ -27,6 +27,24 @@
 - Extension path shared: `ContentBlockerRules.jsonData()`. Reload errors logged (`com.ranax.weblock`) and shown on Home.
 - Guard: `WebKitRuleCompileTests` compiles every settings shape with `WKContentRuleListStore` (swift test + iOS sim).
 
+## Device fix (build 6)
+- **Bug (build 5, iPhone 13, iOS 27.3):** switch ON, youtube.com still loads. Not Release config, not signing, not iOS version.
+- **Root cause:** Safari compiles a content blocker on its own **once, ever**. Log: `Already attempted to re-compile Content Blocker ... once, no need to re-compile`.
+  - Build 4 spent that one try on `[]` → failed → Safari kept **no list** + the "tried once" flag (`Library/WebKit/ContentExtensions/RecompiledBlockers.plist` in Safari's container).
+  - After that, **updating the app, toggling Allow Extension, relaunching Safari: none recompile.** Lookup fails (`WKErrorDomain Code=7`), pages load.
+  - Only the app's `SFContentBlockerManager.reloadContentBlocker` compiles it.
+  - Simulators passed because each was fresh: first-ever lookup → one-time recompile → success.
+- **Reproduced (Release, iOS 27 sim):** build 4 → failed compile → build 5 update → yewtu.be loads. Toggle off/on → still loads. Open app (reload) → blocked.
+- **Fix:**
+  - "Check again" / switch seen turning on → reload (used to only read the switch).
+  - Switch on but Safari never ran this build's extension → reload.
+  - Reloads serialized (launch fired two at once).
+- **Self-diagnosis on Home (Safari on):** "Safari loaded N rules at <time> · build X", stale-build warning, last reload OK/failed + "Reload in Safari" button.
+  - Extension writes `ExtensionRunRecord` (App Group key `ExtensionRun`) on every run.
+- **User step after installing build 6:** open WebLock once (with the Safari switch on). Home must say "Safari loaded 42 rules … build 6".
+- Ruled out: Release vs Debug (Release sim blocks), principal class (present in appex), distribution entitlements (App Group in exported IPA appex + profile, `codesign --verify` OK), extension crash (none; no force-unwraps), iOS version (device is 27.3).
+- Tests: `SafariDiagnosticsTests` (swift test + sim), `SafariReloadTests` (app-hosted, sim only).
+
 ## Bundle IDs (update to live app)
 - Live app: **WebLock Focus Blocker** v1.0.1, id6762103160, bundle **`com.ranax.weblock.BlockerExtension`** (found via iTunes search; `com.ranax.KeywordBlockerApp` returned 0 results).
 - This build uses the live ID, so it ships as an **update**. Version 1.1.0 > 1.0.1, build 5.
@@ -107,7 +125,7 @@
 
 ## Regenerate project
 - `bundle install --path vendor/bundle && bundle exec ruby scripts/generate_xcodeproj.rb`
-- Team, version (1.1.0), build (4), capabilities are set in that script.
+- Team, version (1.1.0), build (6), capabilities are set in that script.
 
 ## Device build (2026-12-01)
 - `xcodebuild -destination 'generic/platform=iOS'` (signed, no `-allowProvisioningUpdates`): **BUILD FAILED** — signing only.
