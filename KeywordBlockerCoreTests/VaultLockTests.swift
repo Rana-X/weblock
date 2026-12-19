@@ -441,22 +441,37 @@ struct UnlockWindowTests {
     }
 
     @Test
-    func appChangesUseTheChangeAndLastTheRestOfTheWindow() {
+    func installsUseTheOneChangeAndGetAFreshTwoMinutes() {
         let clocks = FakeClocks()
         var window = UnlockWindow()
-        let refused = window.spendOnAppChanges(at: clocks.reading)
+        let refused = window.spendOnInstalls(at: clocks.reading)
         #expect(!refused) // closed: refused
         window.open(at: clocks.reading)
         clocks.pass(30)
-        let r26 = window.spendOnAppChanges(at: clocks.reading)
-        #expect(r26)
-        #expect(window.allowsAppChanges(at: clocks.reading))
+        let spent = window.spendOnInstalls(at: clocks.reading)
+        #expect(spent)
+        #expect(window.allowsInstalls(at: clocks.reading))
         #expect(!window.isOpen(at: clocks.reading)) // no second change
-        #expect(window.remaining(at: clocks.reading) == 90)
-        clocks.pass(90)
-        #expect(!window.allowsAppChanges(at: clocks.reading))
+        #expect(window.remaining(at: clocks.reading) == 120)
+        let again = window.spendOnInstalls(at: clocks.reading)
+        #expect(!again) // one installs window at a time
+        clocks.pass(119)
+        #expect(window.allowsInstalls(at: clocks.reading))
+        clocks.pass(1)
+        #expect(!window.allowsInstalls(at: clocks.reading))
         let expired = window.expireIfNeeded(at: clocks.reading)
-        #expect(expired) // caller re-applies deny
+        #expect(expired) // caller re-denies installs
+    }
+
+    @Test
+    func wallClockCannotStretchInstalls() {
+        let clocks = FakeClocks()
+        var window = UnlockWindow()
+        window.open(at: clocks.reading)
+        window.spendOnInstalls(at: clocks.reading)
+        clocks.setWallClock(by: -86_400)
+        clocks.pass(121)
+        #expect(!window.allowsInstalls(at: clocks.reading))
     }
 
     @Test
@@ -464,7 +479,7 @@ struct UnlockWindowTests {
         let clocks = FakeClocks()
         var window = UnlockWindow()
         window.open(at: clocks.reading)
-        window.spendOnAppChanges(at: clocks.reading)
+        window.spendOnInstalls(at: clocks.reading)
         window.close()
         #expect(window.phase(at: clocks.reading) == .closed)
     }

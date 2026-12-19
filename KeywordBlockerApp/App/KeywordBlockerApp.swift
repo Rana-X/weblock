@@ -81,7 +81,10 @@ enum DemoSnapshot {
             .compactMap({ $0 as? UIWindowScene })
             .flatMap(\.windows)
             .first(where: \.isKeyWindow) else { return }
-        let renderer = UIGraphicsImageRenderer(bounds: window.bounds)
+        let format = UIGraphicsImageRendererFormat()
+        format.opaque = true // App Store rejects alpha
+        format.scale = window.screen.scale
+        let renderer = UIGraphicsImageRenderer(bounds: window.bounds, format: format)
         let image = renderer.image { _ in
             window.drawHierarchy(in: window.bounds, afterScreenUpdates: true)
         }

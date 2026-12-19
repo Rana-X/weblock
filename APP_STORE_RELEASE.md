@@ -15,7 +15,7 @@ Ships as an **update** to the live app **WebLock Focus Blocker** (id6762103160).
 - Archive scheme **KeywordBlockerApp-ScreenTime** (config **Release-ScreenTime**).
 - Check: `codesign -d --entitlements - <app>` → `com.apple.developer.family-controls` = true (verified on the 1.2.0 b9 archive).
 - Paste "Screen Time build" What's New + review notes from **APP_STORE_LISTING.md** (1.2.0 section). The older Screen Time notes below are stale (1000 taps).
-- **Testing on your own iPhone:** while WebLock is locked, `denyAppInstallation` may stop Xcode / TestFlight from installing a new build. Unlock with the vault code → **Allow app installs and deletes** → install within the 2 minutes.
+- **Testing on your own iPhone:** while WebLock is locked, `denyAppInstallation` may stop Xcode / TestFlight from installing a new build. Unlock with the vault code → **Allow app installs · 2 min** → install within the 2 minutes. (Deleting WebLock = unlock → **Turn off WebLock**.)
 
 ## Which build? (history, read for context)
 

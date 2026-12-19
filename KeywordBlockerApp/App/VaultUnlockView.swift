@@ -24,7 +24,7 @@ struct VaultUnlockView: View {
             .padding(.horizontal, Theme.margin)
             .padding(.top, 8)
 
-            if viewModel.isUnlocked || viewModel.areAppChangesAllowed {
+            if viewModel.isUnlocked || viewModel.areInstallsAllowed {
                 unlockedContent
             } else if viewModel.isLockedOut {
                 lockedOutContent

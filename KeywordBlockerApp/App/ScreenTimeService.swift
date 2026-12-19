@@ -54,9 +54,10 @@ final class ScreenTimeService {
     /// every time, so the store always matches the saved state (launch, foreground,
     /// background refresh, unlock window closing) and can never drift.
     ///
-    /// - `allowAppChanges`: the vault code was entered and its one change was spent on
-    ///   "allow installs and deletes". Only for the rest of that 2-minute window.
-    func apply(domains: [String], selection: FamilyActivitySelection, isEnabled: Bool, allowAppChanges: Bool = false) {
+    /// - `allowInstalls`: the vault code was entered and its one change was spent on
+    ///   "allow app installs" (2 min). Deleting apps stays denied while blocking is on:
+    ///   the only way to delete WebLock is to turn it off (`clearAll` + `revokeAuthorization`).
+    func apply(domains: [String], selection: FamilyActivitySelection, isEnabled: Bool, allowInstalls: Bool = false) {
         guard isAuthorized else { return }
 
         guard isEnabled else {
@@ -69,7 +70,7 @@ final class ScreenTimeService {
         // `.specific(domains)` = block exactly these domains in every browser.
         // SDK (iOS 27.2) doc: "The policy blocks the specified domains. Your app can block up to 50."
         // (`.auto` would also force Apple's adult-content filter on; we don't want that.)
-        // Max 50 domains (enforced by DomainListEditor / AppConfiguration.maxBlockedDomains).
+        // Max 50 domains: list ≤ 44 + www. copies (DomainListEditor.filterDomains).
         store.webContent.blockedByFilter = .specific(webDomains)
 
         store.shield.applications = selection.applicationTokens.isEmpty ? nil : selection.applicationTokens
@@ -82,11 +83,11 @@ final class ScreenTimeService {
             store.shield.webDomainCategories = .specific(selection.categoryTokens)
         }
 
-        // Locked: no deleting apps (WebLock included) and no installing apps (no new
-        // browser, no reinstalling YouTube). SDK (iOS 27.3) `ApplicationSettings`:
+        // On: no deleting apps (WebLock included), ever. No installing apps (no new browser,
+        // no reinstalling YouTube) except in a code-unlocked 2-minute installs window. SDK (iOS 27.3) `ApplicationSettings`:
         // `denyAppRemoval: Bool?`, `denyAppInstallation: Bool?`. nil = not restricted.
-        store.application.denyAppRemoval = allowAppChanges ? nil : true
-        store.application.denyAppInstallation = allowAppChanges ? nil : true
+        store.application.denyAppRemoval = true
+        store.application.denyAppInstallation = allowInstalls ? nil : true
         // No clock lock: the unlock window and the lockout run on the monotonic clock
         // (`TrustedClock`), so a clock change gains nothing. nil also clears the value
         // older dev builds set in this store.
@@ -95,6 +96,17 @@ final class ScreenTimeService {
 
     func clearAll() {
         store.clearAllSettings()
+    }
+
+    /// "Turn off WebLock": gives Screen Time access back to iOS. After this the app can be
+    /// deleted. SDK (iOS 27.3) `AuthorizationCenter`:
+    /// `func revokeAuthorization(completionHandler: @escaping (Result<Void, any Error>) -> Void)`.
+    func revokeAuthorization() async throws {
+        try await withCheckedThrowingContinuation { (continuation: CheckedContinuation<Void, Error>) in
+            center.revokeAuthorization { result in
+                continuation.resume(with: result)
+            }
+        }
     }
 }
 

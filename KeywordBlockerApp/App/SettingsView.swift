@@ -70,7 +70,7 @@ struct SettingsView: View {
                     row("Vault code", viewModel.isVaultPaired ? "Paired" : "Not paired")
                         .padding(.horizontal, Theme.cardPadding)
                         .background(Theme.surface, in: RoundedRectangle(cornerRadius: Theme.cardRadius, style: .continuous))
-                    Text("While locked, apps can't be installed or deleted.")
+                    Text("While on, apps can't be deleted. Installs need the code.")
                         .textRole(.label)
                         .foregroundStyle(Theme.muted)
                         .wraps()

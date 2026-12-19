@@ -40,15 +40,6 @@
       "type" : "block"
     },
     "trigger" : {
-      "url-filter" : "^[^:]+://([^/:?#]*\\.)?animeheaven\\.me\\.?[:/?#]",
-      "url-filter-is-case-sensitive" : false
-    }
-  },
-  {
-    "action" : {
-      "type" : "block"
-    },
-    "trigger" : {
       "url-filter" : "^[^:]+://([^/:?#]*\\.)?animekai\\.to\\.?[:/?#]",
       "url-filter-is-case-sensitive" : false
     }
@@ -131,24 +122,6 @@
     },
     "trigger" : {
       "url-filter" : "^[^:]+://([^/:?#]*\\.)?crunchyroll\\.com\\.?[:/?#]",
-      "url-filter-is-case-sensitive" : false
-    }
-  },
-  {
-    "action" : {
-      "type" : "block"
-    },
-    "trigger" : {
-      "url-filter" : "^[^:]+://([^/:?#]*\\.)?funimation\\.com\\.?[:/?#]",
-      "url-filter-is-case-sensitive" : false
-    }
-  },
-  {
-    "action" : {
-      "type" : "block"
-    },
-    "trigger" : {
-      "url-filter" : "^[^:]+://([^/:?#]*\\.)?gaming\\.youtube\\.com\\.?[:/?#]",
       "url-filter-is-case-sensitive" : false
     }
   },
@@ -274,25 +247,7 @@
       "type" : "block"
     },
     "trigger" : {
-      "url-filter" : "^[^:]+://([^/:?#]*\\.)?piped\\.kavin\\.rocks\\.?[:/?#]",
-      "url-filter-is-case-sensitive" : false
-    }
-  },
-  {
-    "action" : {
-      "type" : "block"
-    },
-    "trigger" : {
       "url-filter" : "^[^:]+://([^/:?#]*\\.)?piped\\.video\\.?[:/?#]",
-      "url-filter-is-case-sensitive" : false
-    }
-  },
-  {
-    "action" : {
-      "type" : "block"
-    },
-    "trigger" : {
-      "url-filter" : "^[^:]+://([^/:?#]*\\.)?studio\\.youtube\\.com\\.?[:/?#]",
       "url-filter-is-case-sensitive" : false
     }
   },
@@ -329,15 +284,6 @@
     },
     "trigger" : {
       "url-filter" : "^[^:]+://([^/:?#]*\\.)?youtube-nocookie\\.com\\.?[:/?#]",
-      "url-filter-is-case-sensitive" : false
-    }
-  },
-  {
-    "action" : {
-      "type" : "block"
-    },
-    "trigger" : {
-      "url-filter" : "^[^:]+://([^/:?#]*\\.)?youtube-ui\\.l\\.google\\.com\\.?[:/?#]",
       "url-filter-is-case-sensitive" : false
     }
   },

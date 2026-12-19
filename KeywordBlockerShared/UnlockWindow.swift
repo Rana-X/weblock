@@ -2,9 +2,10 @@ import Foundation
 
 /// The 2-minute window a correct vault code opens (Screen Time build).
 ///
-///  - One change, then it closes: remove a site / word / app, or turn blocking off.
-///  - Or spend the one change on "allow app installs and deletes": that stays allowed
-///    for the rest of the 2 minutes, then everything locks again.
+///  - One change, then it closes: remove a site / word / app, or turn WebLock off.
+///  - Or spend the one change on "allow app installs" (updates, new apps): a fresh
+///    2-minute installs window, then installs are denied again. Deleting apps is never
+///    allowed while blocking is on; to delete WebLock, turn it off.
 ///  - Timed on the monotonic clock. Changing the wall clock can't stretch it.
 ///    A reboot (monotonic went down) closes it. In memory only: relaunch = locked.
 public struct UnlockWindow: Equatable, Sendable {
@@ -14,13 +15,13 @@ public struct UnlockWindow: Equatable, Sendable {
         case closed
         /// Open, the one change not used yet.
         case open
-        /// The change was spent on allowing app installs and deletes.
-        case appChanges
+        /// The change was spent on allowing app installs (2 min).
+        case installs
     }
 
     public let duration: TimeInterval
     public private(set) var openedAt: ClockReading?
-    private var spentOnAppChanges = false
+    private var spentOnInstalls = false
 
     public init(duration: TimeInterval = UnlockWindow.defaultDuration) {
         self.duration = duration
@@ -31,14 +32,14 @@ public struct UnlockWindow: Equatable, Sendable {
     public func phase(at now: ClockReading) -> Phase {
         guard let openedAt, now.monotonic >= openedAt.monotonic else { return .closed }
         guard now.monotonic - openedAt.monotonic < duration else { return .closed }
-        return spentOnAppChanges ? .appChanges : .open
+        return spentOnInstalls ? .installs : .open
     }
 
     /// A gated change is allowed right now.
     public func isOpen(at now: ClockReading) -> Bool { phase(at: now) == .open }
 
-    /// App installs and deletes are allowed right now.
-    public func allowsAppChanges(at now: ClockReading) -> Bool { phase(at: now) == .appChanges }
+    /// App installs are allowed right now.
+    public func allowsInstalls(at now: ClockReading) -> Bool { phase(at: now) == .installs }
 
     public func remaining(at now: ClockReading) -> TimeInterval {
         guard phase(at: now) != .closed, let openedAt else { return 0 }
@@ -50,7 +51,7 @@ public struct UnlockWindow: Equatable, Sendable {
     /// Right code entered.
     public mutating func open(at now: ClockReading) {
         openedAt = now
-        spentOnAppChanges = false
+        spentOnInstalls = false
     }
 
     /// One change made. Closes the window. `true` if it was open.
@@ -61,18 +62,20 @@ public struct UnlockWindow: Equatable, Sendable {
         return wasOpen
     }
 
-    /// Spends the one change on app installs and deletes. `true` if it was open.
+    /// Spends the one change on app installs: a fresh 2-minute installs window starts
+    /// now. `true` if the window was open.
     @discardableResult
-    public mutating func spendOnAppChanges(at now: ClockReading) -> Bool {
+    public mutating func spendOnInstalls(at now: ClockReading) -> Bool {
         guard isOpen(at: now) else { return false }
-        spentOnAppChanges = true
+        openedAt = now
+        spentOnInstalls = true
         return true
     }
 
     /// "Lock now".
     public mutating func close() {
         openedAt = nil
-        spentOnAppChanges = false
+        spentOnInstalls = false
     }
 
     /// Drops a timed-out window. `true` if it just closed by time (caller re-applies

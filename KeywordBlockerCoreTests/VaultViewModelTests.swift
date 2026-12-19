@@ -14,7 +14,13 @@ struct VaultViewModelTests {
         }
     }
 
-    private func makeModel(paired: Bool = true, setUp: Bool = true) throws -> (BlockerViewModel, Clocks, () -> Void) {
+    final class Hooks {
+        var scheduled: [TimeInterval] = []
+        var cancels = 0
+        var revokes = 0
+    }
+
+    private func makeModel(paired: Bool = true, setUp: Bool = true) throws -> (BlockerViewModel, Clocks, Hooks, () -> Void) {
         let suite = "VaultViewModelTests.\(UUID().uuidString)"
         let defaults = try #require(UserDefaults(suiteName: suite))
         let storage = StorageService(suiteName: suite) { _ in defaults }
@@ -27,18 +33,25 @@ struct VaultViewModelTests {
         let clocks = Clocks()
         let vault = VaultLockService(store: InMemorySecureStore(), clock: { clocks.reading }, iterations: 1_000)
         if paired { vault.pair("4821") }
+        let hooks = Hooks()
         let model = BlockerViewModel(
             storageService: storage,
             vaultService: vault,
+            relockNotice: RelockNotice(
+                schedule: { hooks.scheduled.append($0) },
+                cancel: { hooks.cancels += 1 },
+                requestPermission: {}
+            ),
+            revokeScreenTime: { hooks.revokes += 1 },
             reloadAction: {},
             stateLookupAction: { false }
         )
-        return (model, clocks, { defaults.removePersistentDomain(forName: suite) })
+        return (model, clocks, hooks, { defaults.removePersistentDomain(forName: suite) })
     }
 
     @Test
     func lockedRemoveIsRefused() throws {
-        let (model, _, cleanup) = try makeModel()
+        let (model, _, _, cleanup) = try makeModel()
         defer { cleanup() }
         #expect(!model.isUnlocked)
         model.removeDomain("hianime.to")
@@ -47,7 +60,7 @@ struct VaultViewModelTests {
 
     @Test
     func addingIsFreeWhileLocked() throws {
-        let (model, _, cleanup) = try makeModel()
+        let (model, _, _, cleanup) = try makeModel()
         defer { cleanup() }
         model.newDomain = "example.org"
         model.addDomain()
@@ -56,7 +69,7 @@ struct VaultViewModelTests {
 
     @Test
     func rightCodeAllowsExactlyOneChange() throws {
-        let (model, _, cleanup) = try makeModel()
+        let (model, _, _, cleanup) = try makeModel()
         defer { cleanup() }
         #expect(model.enterVaultCode("4821") == .correct)
         #expect(model.isUnlocked)
@@ -69,7 +82,7 @@ struct VaultViewModelTests {
 
     @Test
     func windowRelocksAfterTwoMinutes() throws {
-        let (model, clocks, cleanup) = try makeModel()
+        let (model, clocks, _, cleanup) = try makeModel()
         defer { cleanup() }
         model.enterVaultCode("4821")
         clocks.pass(119)
@@ -83,7 +96,7 @@ struct VaultViewModelTests {
 
     @Test
     func turningOffNeedsTheCode() throws {
-        let (model, _, cleanup) = try makeModel()
+        let (model, _, _, cleanup) = try makeModel()
         defer { cleanup() }
         model.setBlockingEnabled(false)
         #expect(model.isBlockingEnabled)
@@ -95,7 +108,7 @@ struct VaultViewModelTests {
 
     @Test
     func fiveWrongCodesLockOutForAnHour() throws {
-        let (model, clocks, cleanup) = try makeModel()
+        let (model, clocks, _, cleanup) = try makeModel()
         defer { cleanup() }
         #expect(model.enterVaultCode("0000") == .wrong(triesLeft: 4))
         for _ in 0..<3 { model.enterVaultCode("0000") }
@@ -108,27 +121,70 @@ struct VaultViewModelTests {
     }
 
     @Test
-    func appChangesSpendTheOneChangeAndEndWithTheWindow() throws {
-        let (model, clocks, cleanup) = try makeModel()
+    func installsWindowSpendsTheChangeAndRelocks() throws {
+        let (model, clocks, hooks, cleanup) = try makeModel()
         defer { cleanup() }
-        model.allowAppChanges()
-        #expect(!model.areAppChangesAllowed)
+        model.allowInstalls()
+        #expect(!model.areInstallsAllowed)
+        #expect(hooks.scheduled.isEmpty)
 
         model.enterVaultCode("4821")
-        model.allowAppChanges()
-        #expect(model.areAppChangesAllowed)
+        model.allowInstalls()
+        #expect(model.areInstallsAllowed)
+        #expect(hooks.scheduled == [120]) // "WebLock re-locked. Open to confirm."
         #expect(!model.isUnlocked)
         model.removeDomain("hianime.to")
         #expect(model.blockedDomains.contains("hianime.to"))
 
         clocks.pass(121)
-        model.tick()
-        #expect(!model.areAppChangesAllowed)
+        model.tick() // window end while in front
+        #expect(!model.areInstallsAllowed)
+        #expect(model.message == "Locked again.")
+    }
+
+    @Test
+    func goingToBackgroundAfterTheWindowEndedRelocks() throws {
+        let (model, clocks, _, cleanup) = try makeModel()
+        defer { cleanup() }
+        model.enterVaultCode("4821")
+        model.allowInstalls()
+        clocks.pass(130) // no tick: the timer didn't run
+        model.appDidEnterBackground()
+        #expect(model.unlockWindow.openedAt == nil)
+        #expect(!model.areInstallsAllowed)
+    }
+
+    @Test
+    func lockNowCancelsTheRelockAlert() throws {
+        let (model, _, hooks, cleanup) = try makeModel()
+        defer { cleanup() }
+        model.enterVaultCode("4821")
+        model.allowInstalls()
+        model.lockNow()
+        #expect(hooks.cancels == 1)
+        #expect(!model.areInstallsAllowed)
+    }
+
+    @Test
+    func turnOffClearsEverythingAndRevokesScreenTime() async throws {
+        let (model, _, hooks, cleanup) = try makeModel()
+        defer { cleanup() }
+        let refused = await model.turnOffWebLock()
+        #expect(!refused)
+        #expect(hooks.revokes == 0)
+        #expect(model.isBlockingEnabled)
+
+        model.enterVaultCode("4821")
+        let done = await model.turnOffWebLock()
+        #expect(done)
+        #expect(!model.isBlockingEnabled)
+        #expect(hooks.revokes == 1)
+        #expect(!model.isUnlocked)
     }
 
     @Test
     func lockNowClosesTheWindow() throws {
-        let (model, _, cleanup) = try makeModel()
+        let (model, _, _, cleanup) = try makeModel()
         defer { cleanup() }
         model.enterVaultCode("4821")
         model.lockNow()
@@ -137,14 +193,14 @@ struct VaultViewModelTests {
 
     @Test
     func codeCanOnlyBePairedDuringSetup() throws {
-        let (done, _, cleanupDone) = try makeModel()
+        let (done, _, _, cleanupDone) = try makeModel()
         defer { cleanupDone() }
         #expect(done.isSetUp)
         #expect(!done.pairVaultCode("1111"))
         #expect(done.enterVaultCode("1111") != .correct)
 
         // Updating from the Safari-only 1.1: onboarding done, no code → setup again.
-        let (upgrader, _, cleanupUpgrader) = try makeModel(paired: false, setUp: true)
+        let (upgrader, _, _, cleanupUpgrader) = try makeModel(paired: false, setUp: true)
         defer { cleanupUpgrader() }
         #expect(!upgrader.isSetUp)
         #expect(upgrader.pairVaultCode("1111"))
@@ -153,7 +209,7 @@ struct VaultViewModelTests {
 
     @Test
     func onboardingWontLockWithoutACode() async throws {
-        let (model, _, cleanup) = try makeModel(paired: false, setUp: false)
+        let (model, _, _, cleanup) = try makeModel(paired: false, setUp: false)
         defer { cleanup() }
         await model.completeOnboarding()
         #expect(!model.isOnboardingComplete)

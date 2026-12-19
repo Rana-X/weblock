@@ -5,13 +5,15 @@
 
 | Piece | What | Where |
 |---|---|---|
-| Web filter | `.specific(≤50)` all browsers. Defaults **45** = 21 YouTube + 24 anime. 5 user slots. `www.` copies fill spare slots, main sites first (`AppConfiguration.wwwVariantPriority`). | `AppConfiguration`, `DomainListEditor.filterDomains` |
-| Safari layer | Content blocker, same list. `blockerList.json` regenerated (45 rules). | extension |
+| Web filter | `.specific(≤50)` all browsers. Defaults **39** = 17 YouTube + 22 anime. List cap **44** (5 user slots). **6 slots reserved** for `www.` copies: youtube, crunchyroll, hianime, miruro, animekai, kaido; spare slots get more (aniwatch, 9anime, hidive …). Dropped: youtube-ui.l.google.com, studio/gaming.youtube.com, piped.kavin.rocks, animeheaven.me, funimation.com (redirects to crunchyroll, still blocked). | `AppConfiguration`, `DomainListEditor.filterDomains` |
+| Safari layer | Content blocker, same list. `blockerList.json` regenerated (39 rules). | extension |
 | App shield | `FamilyActivityPicker` tokens + `shield.webDomains` | `ScreenTimeService.apply` |
-| No delete / no install | `application.denyAppRemoval = true`, `application.denyAppInstallation = true` while locked. **Verified in iPhoneOS27.3.sdk** `ManagedSettings.swiftinterface` → `ApplicationSettings` (`Bool?` each). | same |
+| No delete / no install | `application.denyAppRemoval = true` **whenever blocking is on** (no unlock lifts it). `denyAppInstallation = true` except in a code-opened installs window. **Verified in iPhoneOS27.3.sdk** `ManagedSettings.swiftinterface` → `ApplicationSettings` (`Bool?` each). | same |
+| Turn off WebLock | Vault code → `clearAllSettings()` + `AuthorizationCenter.shared.revokeAuthorization(completionHandler:)` (verified in 27.3 SDK `FamilyControls.swiftinterface`, iOS 15+). Only then can WebLock be deleted. Turning on again re-asks for Screen Time. | `turnOffWebLock`, `ScreenTimeService.revokeAuthorization` |
 | Re-apply | Full store rewritten on launch (VM init), foreground, BG refresh, every unlock-window close, Lock now. | `BlockerViewModel.applyScreenTime` |
 | Unlock | **Vault code** (4 digits from Focus Locker's Time Vault slot "iPhone Screen Time code"). Keychain holds only salt + PBKDF2-SHA256 (200k iters), `AfterFirstUnlockThisDeviceOnly`. | `VaultCode`, `SecureStore`, `VaultLock` |
-| Window | Right code → **2 min, one change**: remove site/word/app, turn off, or **Allow app installs and deletes** (lasts the rest of the window). Monotonic clock. In memory. | `UnlockWindow` |
+| Window | Right code → **2 min, one change**: remove site/word/app, turn WebLock off, or **Allow app installs** (fresh 2-min installs window, one at a time, big countdown on Home). Monotonic clock. In memory. | `UnlockWindow` |
+| Installs re-lock | Denied again on: window end while in front (`tick`), every launch / foreground / BG refresh, and `scenePhase == .background` after the window ran out. Local alert at window end: "WebLock re-locked. Open to confirm." (permission asked on the last onboarding screen). Lock now cancels it. | `allowInstalls`, `appDidEnterBackground`, `RelockNotifier` |
 | Brute force | 5 wrong → **1 h**, then 2 h, 4 h … (cap 2^9 h). Count saved to Keychain **before** the result shows. Right code resets. | `LockoutPolicy`, `VaultLock` |
 | Clock tamper | Time served = `CLOCK_MONOTONIC_RAW` delta (same boot). After reboot: min(time since boot, wall time since `max(anchor, wallFloor)`). Wall floor only moves forward. Never over-credits. Checkpoint on launch/fg/bg/attempt. | `TrustedClock` |
 | Onboarding | Screen Time → pick YouTube → **pair code** (type twice) → **locks right away** → tip: set the same 4 digits as the Screen Time passcode; no installs/deletes while locked. No skip. | `OnboardingView` |
@@ -25,18 +27,21 @@
 3. Then delete WebLock (Keychain hash may survive deletion; a fresh install just pairs a new code during onboarding).
 
 ### Known gaps (check on device)
-- **App changes re-lock only when WebLock runs again** (foreground, launch, ~4 h BG refresh). After "Allow installs and deletes", leaving the app keeps installs/deletes open until then. A DeviceActivity monitor could fix this but needs a new extension + its own Family Controls approval.
+- **Installs gap (remaining):** if the user leaves WebLock during the 2-min installs window, installs stay allowed until WebLock next runs (alert tap, launch, foreground, ~4 h BG refresh). iOS gives no timer while suspended. **Deleting is never allowed** while blocking is on, so WebLock can't be removed in that gap. No DeviceActivityMonitor extension: it would need its own Family Controls approval.
+- **YouTube app shield after reinstall:** the shield uses `FamilyActivitySelection.applicationTokens` (`ApplicationToken` = opaque `Token<Application>`). Apple doesn't document whether a token still matches after the app is deleted and reinstalled. Deleting YouTube is blocked while on; reinstalling needs the installs window. **Unsure, verify on device:** reinstall YouTube in an installs window, then check the shield. If it's gone, pick YouTube again (adding is free). The web filter doesn't depend on tokens.
 - After a **reboot**, lockout time before the restart may not count (by design: never over-credit).
-- `.specific` subdomain coverage still unverified. Only 5 `www.` copies fit (youtube, crunchyroll, hianime, miruro, animekai).
-- `denyAppInstallation`: effect on App Store **auto-updates** and Xcode/TestFlight installs unverified. Unlock → Allow app changes to update by hand.
+- `.specific` subdomain coverage still unverified. 6 `www.` copies always fit (reserved); up to 11 with defaults only.
+- `denyAppInstallation`: effect on App Store **auto-updates** and Xcode/TestFlight installs unverified. Unlock → Allow app installs to update by hand.
+- Legacy lists > 44 (Safari-only 1.1 allowed 50): extra sites stay in the Safari layer; the Screen Time filter takes the first 44.
 - Anime pirate domains rotate monthly. Dead names kept (clones, habit). Research summary: hianime died 2026-03, animekai 2026-05; miruro/kaido/allmanga now live.
 
 ### Verify (this build)
-- `swift test`: **135 tests / 17 suites** green.
-- App-hosted (Debug, fresh iOS 27.0 sim): **159 tests / 19 suites** green. New: `VaultLockTests` (hash, lockout/backoff, clock tamper, unlock window, Keychain persistence) + `VaultViewModelTests`.
+- `swift test`: **137 tests / 17 suites** green.
+- App-hosted (Debug, fresh iOS 27.0 iPhone 17 Pro Max sim): **164 tests / 19 suites** green. New: `VaultLockTests` (hash, lockout/backoff, clock tamper, unlock/installs window, Keychain persistence) + `VaultViewModelTests` (turn off revokes, installs relock in front + on background, alert scheduled/cancelled).
   - `xcodebuild test` can't drive simulators here: "CoreSimulator is out of date (1174.21 < 1215.3)". Ran instead: `build-for-testing` (generic sim) → install with `/Library/Developer/PrivateFrameworks/CoreSimulator.framework/Versions/A/Resources/bin/simctl` (the Xcode `simctl` wrapper hangs on `-runFirstLaunch`) → launch with `SIMCTL_CHILD_DYLD_INSERT_LIBRARIES=…/libXCTestBundleInject.dylib`, `XCTestBundlePath`, `XCInjectBundle(Into)`.
 - Builds: `Release` + `Release-ScreenTime` generic iOS, `-allowProvisioningUpdates` OK. Archive `WL-1.2.0-b9.xcarchive`: `family-controls = true`, 1.2.0 / 9. Not uploaded.
-- Screenshots: `brand/screens/ios-120-*.png` via `-demoSnapshot <name>` (DEBUG; `simctl io screenshot` hangs here). Flags: `-demoPair`, `-demoTip`, `-demoUnlock`, `-demoLockout`, `-demoUnlocked`. Demo vault is in memory, code 1234.
+- Screenshots: `brand/screens/ios-120-*.png` via `-demoSnapshot <name>` (DEBUG, opaque; `simctl io screenshot` hangs here). Flags: `-demoPair`, `-demoTip`, `-demoUnlock`, `-demoLockout`, `-demoUnlocked`, `-demoInstalls`, `-demoApps` (sample app rows). Demo vault is in memory, code 1234.
+- App Store: `brand/appstore/iphone-6.9-120/` (1320×2868) + `iphone-6.3-120/` (1206×2622), plain + `-framed` (`FRAMED_SET=120 swift make_framed.swift …`; 6.3 framed = resized + flattened). No status bar.
 
 ## Two variants, one codebase (added 2026-12-01)
 

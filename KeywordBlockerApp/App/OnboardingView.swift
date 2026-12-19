@@ -218,8 +218,9 @@ struct OnboardingView: View {
             VStack(alignment: .leading, spacing: 16) {
                 fact("lock.fill", "WebLock is locked now.")
                 fact("arrow.down.app", "While locked, no app installs.")
-                fact("trash.slash", "While locked, no app deletes.")
+                fact("trash.slash", "While on, no app deletes.")
                 fact("key", "Any change needs the vault code.")
+                fact("bell", "Next: allow alerts. We say when it re-locks.")
             }
             .riseIn(delay: 0.1)
         }
@@ -293,7 +294,11 @@ struct OnboardingView: View {
 
         case .passcode:
             Button("Done") {
-                viewModel.isShowingSetupTip = false
+                Task {
+                    // Lets the "WebLock re-locked. Open to confirm." alert show later.
+                    await viewModel.requestRelockAlerts()
+                    viewModel.isShowingSetupTip = false
+                }
             }
             .buttonStyle(.primary)
         }

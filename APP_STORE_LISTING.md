@@ -16,8 +16,9 @@ Family Controls (Distribution) is approved for `com.ranax.weblock.BlockerExtensi
 > **Unbreakable mode.**
 > • Blocks YouTube and anime sites in every browser.
 > • Shields the YouTube app.
-> • While locked, apps can't be installed or deleted.
+> • While on, apps can't be deleted. Installs need your code.
 > • To change anything: your 4-digit vault code. Then one change in 2 minutes.
+> • To delete WebLock: unlock, then Turn off WebLock.
 > • 5 wrong codes: wait 1 hour. Then longer.
 > • The 1000-tap unlock is gone.
 
@@ -25,14 +26,14 @@ Family Controls (Distribution) is approved for `com.ranax.weblock.BlockerExtensi
 
 > WebLock helps people stop compulsive YouTube and anime use. It uses the Family Controls entitlement with **individual** authorization (`AuthorizationCenter.requestAuthorization(for: .individual)`): the user restricts **their own** iPhone. No parent/child setup, no Family Sharing. Purpose: self-control.
 >
-> What it sets (ManagedSettings, one named store): a web filter `.specific(≤50 domains)` (YouTube + anime sites, every browser); shields on apps the user picks with FamilyActivityPicker; `denyAppRemoval` and `denyAppInstallation` while locked. It never reads Screen Time activity data. No account, no server, no analytics. Nothing leaves the device.
+> What it sets (ManagedSettings, one named store): a web filter `.specific(≤50 domains)` (YouTube + anime sites, every browser); shields on apps the user picks with FamilyActivityPicker; `denyAppRemoval` while on and `denyAppInstallation` while locked (a 2-minute code-opened window allows installs, e.g. updates). It never reads Screen Time activity data. No account, no server, no analytics. Nothing leaves the device.
 >
 > How to test:
 > 1. Launch → tap **Allow** → approve Screen Time (needs the device passcode).
 > 2. Tap **Pick apps** → choose any app → Done → **Next**.
 > 3. Pair a code: **type any 4 digits you choose** (e.g. 2580), then again. There is no demo code: you set your own. The app keeps only a salted hash in the Keychain (this device only).
-> 4. WebLock locks right away. Tip screen → **Done**. Safari or Chrome: youtube.com and crunchyroll.com are blocked. Installing or deleting apps is blocked while locked (onboarding says so).
-> 5. Unlock: Home → **Unlock with vault code** → your 4 digits → a 2-minute window for **one** change: **Turn off blocking** (clears every restriction), remove a site, or **Allow app installs and deletes**. Then it locks again.
+> 4. WebLock locks right away. Tip screen → **Done** (asks to allow alerts, used only for "WebLock re-locked"). Safari or Chrome: youtube.com and crunchyroll.com are blocked. Installing or deleting apps is blocked (onboarding says so).
+> 5. Unlock: Home → **Unlock with vault code** → your 4 digits → a 2-minute window for **one** change: **Turn off WebLock** (clears every restriction and revokes Screen Time access, so the app can be deleted), remove a site, or **Allow app installs · 2 min**. Then it locks again.
 > 6. 5 wrong codes → 1 hour wait (then 2 h, 4 h …). This is brute-force protection, not a paywall.
 > 7. Remove everything at any time, even without the code: **Settings → Screen Time → Apps with Screen Time Access → WebLock → off**. All restrictions clear at once. (It asks for a Screen Time passcode only if one is set; a review device has none.)
 >
@@ -44,6 +45,20 @@ Family Controls (Distribution) is approved for `com.ranax.weblock.BlockerExtensi
 - Encryption: hashing for a password check only → exempt. `ITSAppUsesNonExemptEncryption = NO` kept.
 - Privacy manifest: added `NSPrivacyAccessedAPICategorySystemBootTime` reason `35F9.1` (monotonic clock for the lockout and 2-min window timers).
 
+## App Store screenshots 1.2.0 (upload these)
+
+| # | File | Headline (framed) | Launch args |
+|---|---|---|---|
+| 1 | `01-home.png` | YouTube and anime, **blocked.** | `-demoHome -demoApps` |
+| 2 | `02-unlock.png` | Undo needs your **vault** code. | `-demoUnlock` |
+| 3 | `03-sites.png` | **Every** browser. Every mirror. | `-demoHome -demoApps -demoExtraSites -demoScrollY 0.62` |
+| 4 | `04-onboarding-pair.png` | Your code lives on your **Mac.** | `-demoOnboarding -demoPair` |
+| 5 | `05-onboarding-lock.png` | **No** deleting. No reinstalling. | `-demoOnboarding -demoTip` |
+
+- 6.9" 1320×2868: `/Users/ranax/ninja/brand/appstore/iphone-6.9-120/` (plain), `…/iphone-6.9-120-framed/`.
+- 6.3" 1206×2622: `/Users/ranax/ninja/brand/appstore/iphone-6.3-120/` (plain), `…/iphone-6.3-120-framed/`.
+- Opaque, light. Captured with `-demoSnapshot` (no status bar). App rows in 1 and 3 are demo text (`-demoApps`), not real tokens.
+
 ## Screenshots 1.2.0 (raw, Debug demo flags)
 
 | File (`/Users/ranax/ninja/brand/screens/`) | Launch args |
@@ -51,8 +66,9 @@ Family Controls (Distribution) is approved for `com.ranax.weblock.BlockerExtensi
 | `ios-120-onboarding-screentime.png` | `-demoOnboarding` |
 | `ios-120-onboarding-pair.png` | `-demoOnboarding -demoPair` |
 | `ios-120-onboarding-passcode.png` | `-demoOnboarding -demoTip` |
-| `ios-120-home.png` | `-demoHome` |
+| `ios-120-home.png` | `-demoHome -demoApps` |
 | `ios-120-home-unlocked.png` | `-demoHome -demoUnlocked -demoScrollY 0.12` |
+| `ios-120-installs.png` | `-demoHome -demoInstalls -demoScrollY 0.15` |
 | `ios-120-unlock.png` | `-demoUnlock` |
 | `ios-120-lockout.png` | `-demoUnlock -demoLockout` |
 

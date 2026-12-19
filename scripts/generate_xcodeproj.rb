@@ -230,6 +230,7 @@ app_sources = [
     "KeywordBlockerApp/App/HomeView.swift",
     "KeywordBlockerApp/App/TapUnlockView.swift",
     "KeywordBlockerApp/App/VaultUnlockView.swift",
+    "KeywordBlockerApp/App/RelockNotifier.swift",
     "KeywordBlockerApp/App/SettingsView.swift",
     "KeywordBlockerApp/App/Theme.swift",
     "KeywordBlockerApp/App/AppVariant.swift",
