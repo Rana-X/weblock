@@ -53,7 +53,7 @@ struct SettingsView: View {
                 VStack(alignment: .leading, spacing: 12) {
                     SectionHeader(title: "Make it stick")
                     VStack(alignment: .leading, spacing: 12) {
-                        Text("Ask a friend to set a Screen Time passcode.")
+                        Text("Set a Screen Time passcode.")
                             .textRole(.body)
                             .foregroundStyle(Theme.ink)
                             .wraps()
@@ -61,13 +61,16 @@ struct SettingsView: View {
                             .textRole(.label)
                             .foregroundStyle(Theme.muted)
                             .wraps()
-                        Text("Then WebLock can't be switched off.")
+                        Text("Use your vault code's 4 digits.")
                             .textRole(.body)
                             .foregroundStyle(Theme.ink)
                             .wraps()
                     }
                     .card()
-                    Text("While blocking is on, apps can't be deleted.")
+                    row("Vault code", viewModel.isVaultPaired ? "Paired" : "Not paired")
+                        .padding(.horizontal, Theme.cardPadding)
+                        .background(Theme.surface, in: RoundedRectangle(cornerRadius: Theme.cardRadius, style: .continuous))
+                    Text("While on, apps can't be deleted. Installs need the code.")
                         .textRole(.label)
                         .foregroundStyle(Theme.muted)
                         .wraps()

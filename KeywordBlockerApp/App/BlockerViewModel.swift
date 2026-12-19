@@ -16,8 +16,22 @@ final class BlockerViewModel: ObservableObject {
     #endif
 
     // Lock
+    #if SCREEN_TIME
+    /// Vault code (salted hash in the Keychain) + brute-force lockout. The only unlock in
+    /// the Screen Time build. No 1000-tap path here.
+    private let vault: VaultLockService
+    /// 2-minute, one-change window the right code opens. In memory only: relaunch = locked.
+    @Published private(set) var unlockWindow = UnlockWindow()
+    @Published private(set) var isVaultPaired: Bool
+    /// Wait left after too many wrong codes (0 = none). Ticks on the monotonic clock.
+    @Published private(set) var lockoutRemaining: TimeInterval = 0
+    @Published private(set) var vaultTriesLeft: Int
+    /// Monotonic + wall clock at the last tick (drives the window and lockout timers).
+    @Published private(set) var clockNow: ClockReading
+    #else
     /// "Tap Disable 1000 times" unlock. In memory only: a relaunch starts from 0.
     @Published private(set) var tapUnlock: TapUnlock
+    #endif
     @Published private(set) var now = Date()
 
     #if SCREEN_TIME
@@ -48,6 +62,8 @@ final class BlockerViewModel: ObservableObject {
     private let storageService: StorageService
     #if SCREEN_TIME
     private let screenTime: ScreenTimeService
+    private let relockNotice: RelockNotice
+    private let revokeScreenTime: () async throws -> Void
     #endif
     private let reloadAction: () async throws -> Void
     private let stateLookupAction: () async throws -> Bool
@@ -78,9 +94,14 @@ final class BlockerViewModel: ObservableObject {
     private var isDemo = false
     #endif
 
+    /// - `tapUnlock`: Safari-only build. Ignored in the Screen Time build.
+    /// - `vaultService`: Screen Time build (default: Keychain). Ignored in the Safari-only build.
     init(
         storageService: StorageService = StorageService(),
         tapUnlock: TapUnlock = TapUnlock(),
+        vaultService: VaultLockService? = nil,
+        relockNotice: RelockNotice? = nil,
+        revokeScreenTime: (() async throws -> Void)? = nil,
         reloadAction: @escaping () async throws -> Void = {
             try await BlockerReloadService.reloadContentBlocker()
         },
@@ -96,9 +117,18 @@ final class BlockerViewModel: ObservableObject {
         minimumReloadGap: TimeInterval = ReloadPolicy.minimumGap
     ) {
         self.storageService = storageService
-        self.tapUnlock = tapUnlock
         #if SCREEN_TIME
-        self.screenTime = ScreenTimeService()
+        let screenTime = ScreenTimeService()
+        self.screenTime = screenTime
+        self.relockNotice = relockNotice ?? RelockNotifier.live
+        self.revokeScreenTime = revokeScreenTime ?? { try await screenTime.revokeAuthorization() }
+        let vault = vaultService ?? VaultLockService()
+        self.vault = vault
+        isVaultPaired = vault.isPaired
+        vaultTriesLeft = vault.triesLeft
+        clockNow = vault.now()
+        #else
+        self.tapUnlock = tapUnlock
         #endif
         self.reloadAction = reloadAction
         self.stateLookupAction = stateLookupAction
@@ -121,26 +151,42 @@ final class BlockerViewModel: ObservableObject {
         refreshDiagnostics()
         #if SCREEN_TIME
         refreshScreenTimeStatus()
+        vault.checkpoint()
+        refreshVaultState()
+        // Launch: the store is rebuilt from saved state before any screen shows.
+        applyScreenTime()
         #endif
     }
 
     // MARK: - Derived
 
+    #if SCREEN_TIME
+    /// The right vault code opened a 2-min window and its one change is unused.
+    var isUnlocked: Bool { unlockWindow.isOpen(at: clockNow) }
+    /// The one change was spent on "allow app installs" (2-minute installs window).
+    var areInstallsAllowed: Bool { unlockWindow.allowsInstalls(at: clockNow) }
+    var unlockRemaining: TimeInterval { unlockWindow.remaining(at: clockNow) }
+    var isLockedOut: Bool { lockoutRemaining > 0 }
+    /// Main lines of "set up first" (onboarding) vs "ready" (home).
+    var isSetUp: Bool { isOnboardingComplete && isVaultPaired }
+    #else
     /// The only unlock: 1000 taps open a 2-min, one-action window.
     var isUnlocked: Bool { tapUnlock.isWindowOpen }
     var isTapWindowOpen: Bool { tapUnlock.isWindowOpen }
     var unlockRemaining: TimeInterval { tapUnlock.windowRemaining }
     var tapCount: Int { tapUnlock.count }
     var tapTarget: Int { tapUnlock.target }
+    var isSetUp: Bool { isOnboardingComplete }
+    #endif
     var domainCountText: String {
-        "\(blockedDomains.count) of \(AppConfiguration.maxBlockedDomains) · \(DomainListEditor.slotsLeft(blockedDomains)) left"
+        "\(blockedDomains.count) of \(AppConfiguration.maxListDomains) · \(DomainListEditor.slotsLeft(blockedDomains)) left"
     }
-    var isAtDomainCap: Bool { blockedDomains.count >= AppConfiguration.maxBlockedDomains }
+    var isAtDomainCap: Bool { blockedDomains.count >= AppConfiguration.maxListDomains }
     var domainCapText: String {
         #if SCREEN_TIME
-        return "Full. iOS allows \(AppConfiguration.maxBlockedDomains) sites."
+        return "Full. iOS allows \(AppConfiguration.maxBlockedDomains), with www. copies."
         #else
-        return "Full. Up to \(AppConfiguration.maxBlockedDomains) sites."
+        return "Full. Up to \(AppConfiguration.maxListDomains) sites."
         #endif
     }
 
@@ -158,13 +204,13 @@ final class BlockerViewModel: ObservableObject {
     }
 
     var statusDetail: String {
-        if !isBlockingEnabled { return "Nothing is blocked right now." }
+        if !isBlockingEnabled { return "Nothing is blocked. You can delete WebLock." }
         if !isScreenTimeAuthorized {
             return isSimulator
                 ? ScreenTimeService.simulatorMessage
                 : "Only Safari is blocked for now."
         }
-        return "YouTube is blocked everywhere."
+        return "YouTube and anime are blocked everywhere."
     }
 
     var statusIcon: String {
@@ -209,6 +255,8 @@ final class BlockerViewModel: ObservableObject {
         #if SCREEN_TIME
         appSelection = AppSelectionCodec.decode(storageService.loadAppSelectionData())
         refreshScreenTimeStatus()
+        vault.checkpoint()
+        refreshVaultState()
         #endif
         applyScreenTime()
         await refreshExtensionState()
@@ -216,16 +264,36 @@ final class BlockerViewModel: ObservableObject {
 
     func tick() {
         now = Date()
+        #if SCREEN_TIME
+        clockNow = vault.now()
+        lockoutRemaining = vault.lock.lockoutRemaining(at: clockNow)
+        if unlockWindow.expireIfNeeded(at: clockNow) {
+            // 2 min ran out. Lock again and push the full block (no installs) back to iOS.
+            applyScreenTime()
+            message = "Locked again."
+        }
+        #else
         if tapUnlock.expireIfNeeded() {
             // 2 min ran out. Lock again and push the full block back to iOS.
             applyScreenTime()
             message = "Locked again."
         }
+        #endif
     }
 
-    /// App went to the background: tap progress is lost.
+    /// App went to the background. Safari-only: tap progress is lost.
+    /// Screen Time: bank the lockout time served so far (Keychain).
     func appDidEnterBackground() {
+        #if SCREEN_TIME
+        // An installs window that already ran out is closed here and installs are denied
+        // again before iOS suspends the app. A window still running stays open (the alert
+        // at its end asks the user to come back).
+        tick()
+        vault.checkpoint()
+        applyScreenTime()
+        #else
         tapUnlock.appDidEnterBackground()
+        #endif
     }
 
     /// `BGAppRefreshTask`: asks Safari to recompile the list while the app is closed.
@@ -233,6 +301,13 @@ final class BlockerViewModel: ObservableObject {
     /// (or a failed self-recompile) only our reload fixes it, so do it regularly.
     /// iOS spaces these hours apart; it still goes through the one-at-a-time queue.
     func backgroundRefresh() async {
+        #if SCREEN_TIME
+        // Also re-assert Screen Time (filter, shields, no deletes / installs) and close an
+        // unlock window that ran out while the app was away.
+        tick()
+        vault.checkpoint()
+        applyScreenTime()
+        #endif
         await reloads.request(force: true)
     }
 
@@ -271,11 +346,14 @@ final class BlockerViewModel: ObservableObject {
         #if DEBUG
         if isDemo { return } // Demo data never touches real Screen Time.
         #endif
-        // Nothing is enforced until onboarding finishes (so a half-set-up app can't lock the phone).
+        // Nothing is enforced until setup finishes (so a half-set-up app, or one with no
+        // vault code to unlock it, can't lock the phone).
+        let now = vault.now()
         screenTime.apply(
             domains: blockedDomains,
             selection: appSelection,
-            isEnabled: isBlockingEnabled && isOnboardingComplete
+            isEnabled: isBlockingEnabled && isSetUp,
+            allowInstalls: unlockWindow.allowsInstalls(at: now)
         )
         #endif
     }
@@ -287,8 +365,8 @@ final class BlockerViewModel: ObservableObject {
     @discardableResult
     func updateAppSelection(_ newSelection: FamilyActivitySelection) -> Bool {
         tick()
-        // During onboarding the list is still being built, so edits are free.
-        let removes = isOnboardingComplete
+        // During setup the list is still being built, so edits are free.
+        let removes = isSetUp
             && AppSelectionCodec.removesAnything(from: appSelection, to: newSelection)
         if removes && !isUnlocked {
             message = "Removing an app needs an unlock."
@@ -298,7 +376,7 @@ final class BlockerViewModel: ObservableObject {
         storageService.saveAppSelectionData(AppSelectionCodec.encode(newSelection))
         applyScreenTime()
         message = "Apps saved."
-        if removes { useUpTapWindow() }
+        if removes { useUpUnlock() }
         return true
     }
     #endif
@@ -333,7 +411,7 @@ final class BlockerViewModel: ObservableObject {
             blockedDomains = list
             message = "Removed \(domain)."
             persist()
-            useUpTapWindow()
+            useUpUnlock()
         }
     }
 
@@ -362,13 +440,21 @@ final class BlockerViewModel: ObservableObject {
         blockedKeywords.removeAll { $0 == keyword }
         message = "Removed \"\(keyword)\"."
         persist()
-        useUpTapWindow()
+        useUpUnlock()
     }
 
     // MARK: - On / off
 
     /// Turning ON is free. Turning OFF needs an unlock.
+    /// Screen Time build: OFF = "Turn off WebLock" (clear all + revoke Screen Time access).
     func setBlockingEnabled(_ enabled: Bool) {
+        #if SCREEN_TIME
+        if !enabled {
+            guard beginTurnOff() else { return }
+            Task { await finishTurnOff() }
+            return
+        }
+        #endif
         tick()
         if !enabled && !isUnlocked {
             message = "Unlock first to turn it off."
@@ -377,11 +463,109 @@ final class BlockerViewModel: ObservableObject {
         isBlockingEnabled = enabled
         message = enabled ? "Blocking is on." : "Blocking is off."
         persist()
-        if !enabled { useUpTapWindow() }
+        if !enabled { useUpUnlock() }
     }
 
     // MARK: - Unlock
 
+    #if SCREEN_TIME
+    /// Checks a code typed on the unlock screen. Right → 2-min, one-change window.
+    /// Wrong tries are saved to the Keychain before this returns.
+    @discardableResult
+    func enterVaultCode(_ code: String) -> VaultLock.AttemptResult {
+        let result = vault.attempt(code)
+        refreshVaultState()
+        if result == .correct {
+            unlockWindow.open(at: vault.now())
+            clockNow = vault.now()
+            message = "Unlocked. 2 minutes. One change."
+        }
+        return result
+    }
+
+    /// Onboarding only: stores the vault code (salted hash, Keychain, this device only).
+    /// Refused once setup is done: changing it would be an unlock without the code.
+    func pairVaultCode(_ code: String) -> Bool {
+        guard !isSetUp else { return false }
+        // Keep onboarding on screen (the passcode tip comes next), even for users updating
+        // from 1.1 whose old "onboarding done" flag would otherwise jump to Home.
+        isShowingSetupTip = true
+        guard vault.pair(code) else {
+            isShowingSetupTip = false
+            message = vault.lastSaveError == nil
+                ? "Use 4 digits."
+                : "Couldn't save the code. Try again."
+            return false
+        }
+        refreshVaultState()
+        return true
+    }
+
+    /// Spends the one change on a 2-minute window where iOS may install apps (updates,
+    /// new apps). Deleting stays denied. A local alert fires when it ends.
+    func allowInstalls() {
+        tick()
+        guard unlockWindow.spendOnInstalls(at: clockNow) else {
+            message = "Unlock first."
+            return
+        }
+        clockNow = vault.now()
+        applyScreenTime()
+        relockNotice.schedule(unlockRemaining)
+        message = "Installs open for 2 minutes."
+    }
+
+    /// Onboarding: ask once so the "re-locked" alert can show.
+    func requestRelockAlerts() async {
+        await relockNotice.requestPermission()
+    }
+
+    /// "Turn off WebLock" (vault code, uses the one change): clears every ManagedSettings
+    /// and gives Screen Time access back to iOS. Only then can WebLock be deleted.
+    @discardableResult
+    func turnOffWebLock() async -> Bool {
+        guard beginTurnOff() else { return false }
+        await finishTurnOff()
+        return true
+    }
+
+    private func beginTurnOff() -> Bool {
+        tick()
+        guard isUnlocked else {
+            message = "Unlock first to turn it off."
+            return false
+        }
+        isBlockingEnabled = false
+        persist() // apply → not enabled → clearAllSettings()
+        useUpUnlock()
+        relockNotice.cancel()
+        #if DEBUG
+        if isDemo { return true }
+        #endif
+        screenTime.clearAll()
+        return true
+    }
+
+    private func finishTurnOff() async {
+        #if DEBUG
+        if isDemo { return }
+        #endif
+        do {
+            try await revokeScreenTime()
+            message = "WebLock is off. You can delete it now."
+        } catch {
+            message = "Blocking is off. Revoke Screen Time in Settings to delete."
+        }
+        refreshScreenTimeStatus()
+    }
+
+    private func refreshVaultState() {
+        isVaultPaired = vault.isPaired
+        vaultTriesLeft = vault.triesLeft
+        clockNow = vault.now()
+        lockoutRemaining = vault.lock.lockoutRemaining(at: clockNow)
+    }
+    #else
     /// One tap on the jumping Disable button.
     func tapDisable() {
         tick()
@@ -397,15 +581,26 @@ final class BlockerViewModel: ObservableObject {
     func nextDisableButtonCenter(in area: CGSize, buttonSize: CGSize) -> CGPoint {
         tapUnlock.nextButtonCenter(in: area, buttonSize: buttonSize)
     }
+    #endif
 
-    /// The tap window allows exactly one change. Close it and re-apply everything.
-    private func useUpTapWindow() {
+    /// The unlock window allows exactly one change. Close it and re-apply everything.
+    private func useUpUnlock() {
+        #if SCREEN_TIME
+        guard unlockWindow.consume(at: vault.now()) else { return }
+        #else
         guard tapUnlock.consumeAction() else { return }
+        #endif
         applyScreenTime()
     }
 
     func lockNow() {
+        #if SCREEN_TIME
+        if unlockWindow.allowsInstalls(at: vault.now()) { relockNotice.cancel() }
+        unlockWindow.close()
+        clockNow = vault.now()
+        #else
         tapUnlock.close()
+        #endif
         now = Date()
         applyScreenTime()
         message = "Locked."
@@ -416,6 +611,13 @@ final class BlockerViewModel: ObservableObject {
     /// Turns blocking ON right away. Called when setup step 2 ends; there is no
     /// skippable "start" step. The tip screen shows after this, with blocking already on.
     func completeOnboarding() async {
+        #if SCREEN_TIME
+        // Locks right away. Without a paired code there would be no way back in.
+        guard isVaultPaired else {
+            message = "Pair your vault code first."
+            return
+        }
+        #endif
         isShowingSetupTip = true
         blockedDomains = DomainListEditor.mergingDefaults(into: blockedDomains)
         isBlockingEnabled = true
@@ -425,7 +627,7 @@ final class BlockerViewModel: ObservableObject {
         await refreshAll()
         #if SCREEN_TIME
         message = isScreenTimeAuthorized
-            ? "You're set. YouTube is blocked."
+            ? "Locked. YouTube and anime are blocked."
             : "Saved. Turn on Screen Time next."
         #else
         message = safariStatus.isOn
@@ -576,17 +778,23 @@ final class BlockerViewModel: ObservableObject {
 #if DEBUG
 /// Launch arguments for Simulator screenshots. Screen Time auth does not work there.
 ///  -demoHome        home screen with sample data
-///  -demoTap         tap-to-unlock screen at 412 taps
+///  -demoTap         Safari-only: tap-to-unlock screen at 412 taps
+///  -demoUnlock      Screen Time: vault-code unlock screen (code 1234)
 ///  -demoOnboarding  fresh onboarding, step 1 (Safari-only build: Safari switch shows Off)
 /// Modifiers (App Store screenshots):
 ///  -demoSafariOn    onboarding: Safari switch shows On
-///  -demoTip         onboarding: open on the final tip screen (Safari-only build)
+///  -demoTip         onboarding: open on the final tip screen
+///  -demoPair        Screen Time onboarding: open on "pair vault code"
 ///  -demoContentBlockers onboarding: open on the "Check Safari's Content Blockers" step (Safari-only build)
+///  -demoLockout     Screen Time: 5 wrong codes entered → 1 h lockout
+///  -demoUnlocked    Screen Time home: right code entered (2-min window open)
+///  -demoInstalls    Screen Time home: installs window open (big countdown)
 ///  -demoExtraSites  home: add a few user sites to the sample list
 ///  -demoScrollY 0.9 home: initial scroll position, 0 = top, 1 = bottom
 enum DemoMode: String {
     case home = "-demoHome"
     case tap = "-demoTap"
+    case unlock = "-demoUnlock"
     case onboarding = "-demoOnboarding"
 
     static let current: DemoMode? = ProcessInfo.processInfo.arguments.lazy.compactMap(DemoMode.init(rawValue:)).first
@@ -617,7 +825,8 @@ extension BlockerViewModel {
         let suite = "com.ranax.weblock.demo"
         UserDefaults().removePersistentDomain(forName: suite)
         let storage = StorageService(suiteName: suite)
-        if mode != .onboarding {
+        let isSetUp = mode != .onboarding
+        if isSetUp {
             try? storage.save(BlockSettings(
                 blockedDomains: AppConfiguration.defaultBlockedDomains
                     + (DemoMode.has("-demoExtraSites") ? ["bsky.app", "espn.com", "facebook.com"] : []),
@@ -637,16 +846,34 @@ extension BlockerViewModel {
             }
         }
 
+        // Demo vault lives in memory: never touches the real Keychain. Code 1234.
+        let vault = VaultLockService(store: InMemorySecureStore(), iterations: 1_000)
+        if isSetUp {
+            vault.pair("1234")
+            if DemoMode.has("-demoLockout") {
+                for _ in 0..<LockoutPolicy.triesPerRound { _ = vault.attempt("0000") }
+            }
+        }
+
         let safariOn = mode != .onboarding || DemoMode.has("-demoSafariOn")
         let model = BlockerViewModel(
             storageService: storage,
             tapUnlock: tapUnlock,
+            vaultService: vault,
+            relockNotice: RelockNotice.none,
+            revokeScreenTime: {},
             reloadAction: {},
             stateLookupAction: { safariOn }
         )
         #if SCREEN_TIME
-        model.isDemo = mode != .onboarding
+        // Demo data never touches real Screen Time.
+        model.isDemo = true
         model.refreshScreenTimeStatus()
+        if mode == .home && (DemoMode.has("-demoUnlocked") || DemoMode.has("-demoInstalls")) {
+            model.enterVaultCode("1234")
+            if DemoMode.has("-demoInstalls") { model.allowInstalls() }
+            model.message = nil
+        }
         #endif
         return model
     }
@@ -663,5 +890,19 @@ enum DurationText {
         if hours > 0 { return "\(hours)h \(minutes)m" }
         if minutes > 0 { return String(format: "%dm %02ds", minutes, seconds) }
         return "\(seconds)s"
+    }
+
+    /// Big countdown: "1:52", "0:07".
+    static func clock(_ interval: TimeInterval) -> String {
+        let total = max(0, Int(interval.rounded(.up)))
+        return String(format: "%d:%02d", total / 60, total % 60)
+    }
+
+    /// VoiceOver: "1 hour 5 minutes", "4 minutes 2 seconds".
+    static func spoken(_ interval: TimeInterval) -> String {
+        let formatter = DateComponentsFormatter()
+        formatter.unitsStyle = .full
+        formatter.allowedUnits = interval >= 3600 ? [.day, .hour, .minute] : [.minute, .second]
+        return formatter.string(from: max(0, interval.rounded(.up))) ?? short(interval)
     }
 }

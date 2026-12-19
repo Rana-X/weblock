@@ -8,7 +8,7 @@ import Testing
 #endif
 
 /// `KeywordBlockerExtension/blockerList.json` is what the extension hands Safari when
-/// anything fails. It must be exactly what the compiler makes from the 21 defaults.
+/// anything fails. It must be exactly what the compiler makes from the 45 defaults.
 ///
 /// After changing the defaults or the rule format, regenerate it with:
 ///   WEBLOCK_WRITE_FALLBACK=1 swift test --filter BundledFallbackListTests

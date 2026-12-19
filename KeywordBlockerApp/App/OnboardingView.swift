@@ -3,7 +3,8 @@ import FamilyControls
 #endif
 import SwiftUI
 
-/// Screen Time build: 2 short steps + 1 "make it stick" tip.
+/// Screen Time build: Screen Time → pick YouTube → pair vault code (locks right away)
+/// → Screen Time passcode tip. No skip.
 /// Safari-only build: 1 step (turn on the Safari switch) + Content Blockers check + 1 tip.
 /// Big text, few words, one thing per screen.
 struct OnboardingView: View {
@@ -11,12 +12,22 @@ struct OnboardingView: View {
 
     #if SCREEN_TIME
     enum Step: Int, CaseIterable {
-        case screenTime, pickApps, strongest
+        case screenTime, pickApps, pairCode, passcode
     }
 
+    #if DEBUG
+    @State private var step: Step = DemoMode.has("-demoTip")
+        ? .passcode
+        : (DemoMode.has("-demoPair") ? .pairCode : .screenTime)
+    #else
     @State private var step: Step = .screenTime
+    #endif
     @State private var isPickerPresented = false
     @State private var draftSelection = FamilyActivitySelection()
+    /// Pairing: digits typed so far, and the first entry while confirming.
+    @State private var pairDigits = ""
+    @State private var firstCode: String?
+    @State private var pairNote: String?
     #else
     enum Step: Int, CaseIterable {
         case safari, contentBlockers, strongest
@@ -84,7 +95,11 @@ struct OnboardingView: View {
 
     private var bottomMessage: String? {
         #if SCREEN_TIME
-        step == .screenTime ? (viewModel.screenTimeError ?? viewModel.message) : viewModel.message
+        switch step {
+        case .screenTime: viewModel.screenTimeError ?? viewModel.message
+        case .pairCode: pairNote ?? viewModel.message
+        default: viewModel.message
+        }
         #else
         viewModel.message
         #endif
@@ -96,15 +111,19 @@ struct OnboardingView: View {
     private var topBar: some View {
         HStack(spacing: 8) {
             if isBlockingOnStep {
+                #if SCREEN_TIME
+                Chip(text: "Locked", systemImage: "lock.fill", tint: Theme.accent)
+                #else
                 Chip(text: "Blocking is on", systemImage: "checkmark", tint: Theme.accent)
+                #endif
             } else {
                 #if SCREEN_TIME
-                ForEach(0..<2) { index in
+                ForEach(0..<3) { index in
                     Capsule()
                         .fill(index <= step.rawValue ? Theme.accent : Theme.hairline)
                         .frame(width: index == step.rawValue ? 28 : 8, height: 8)
                 }
-                Text("Step \(step.rawValue + 1) of 2")
+                Text("Step \(step.rawValue + 1) of 3")
                     .textRole(.label)
                     .foregroundStyle(Theme.muted)
                     .padding(.leading, 4)
@@ -121,7 +140,7 @@ struct OnboardingView: View {
     /// Steps shown after "Block now" (blocking is already on).
     private var isBlockingOnStep: Bool {
         #if SCREEN_TIME
-        step == .strongest
+        step == .passcode
         #else
         step == .strongest || step == .contentBlockers
         #endif
@@ -170,38 +189,63 @@ struct OnboardingView: View {
                 note("Needs Screen Time first. You can do this later.")
             }
 
-        case .strongest:
-            header("You're protected. Make it stick.", lines: [
-                "One step makes it much stronger.",
+        case .pairCode:
+            header(firstCode == nil ? "Pair your vault code" : "Type it again", lines: firstCode == nil ? [
+                "On your Mac, open **Focus Locker**.",
+                "Time Vault → **iPhone Screen Time code**.",
+                "Type its 4 digits here.",
+            ] : [
+                "Same 4 digits. Just to be sure.",
+            ])
+            .id(firstCode == nil)
+            .riseIn()
+            CodeEntry(code: $pairDigits, isDisabled: isWorking) { pairEntered($0) }
+                .padding(.top, 8)
+            note("WebLock keeps only a scrambled copy.")
+
+        case .passcode:
+            header("Lock Screen Time too", lines: [
+                "Use the same 4 digits.",
+                "Then Settings can't switch WebLock off.",
             ])
             .riseIn()
-
-            VStack(alignment: .leading, spacing: 12) {
-                Text("Ask a friend")
-                    .textRole(.body, weight: .semibold)
-                    .foregroundStyle(Theme.ink)
-                Text("They set a Screen Time passcode.")
-                    .textRole(.body)
-                    .foregroundStyle(Theme.ink)
-                    .wraps()
-                Text("Settings → Screen Time → Lock Screen Time Settings")
-                    .textRole(.label)
-                    .foregroundStyle(Theme.muted)
-                    .wraps()
-                Text("They type the code. Not you.")
-                    .textRole(.body)
-                    .foregroundStyle(Theme.ink)
-                    .wraps()
-            }
-            .card()
+            stepsCard([
+                "Open **Settings** → **Screen Time**.",
+                "Tap **Lock Screen Time Settings**.",
+                "Type the **same 4 digits**.",
+            ])
             .riseIn(delay: 0.05)
-
             VStack(alignment: .leading, spacing: 16) {
-                fact("hand.tap", "To unlock: tap 1000 times.")
-                fact("trash.slash", "While on, apps can't be deleted.")
-                fact("arrow.uturn.backward", "To delete one: unlock, turn off.")
+                fact("lock.fill", "WebLock is locked now.")
+                fact("arrow.down.app", "While locked, no app installs.")
+                fact("trash.slash", "While on, no app deletes.")
+                fact("key", "Any change needs the vault code.")
+                fact("bell", "Next: allow alerts. We say when it re-locks.")
             }
             .riseIn(delay: 0.1)
+        }
+    }
+
+    /// First entry → ask again. Match → save the hash and lock right away.
+    private func pairEntered(_ entered: String) {
+        pairDigits = ""
+        guard let first = firstCode else {
+            firstCode = entered
+            pairNote = nil
+            return
+        }
+        firstCode = nil
+        guard entered == first else {
+            pairNote = "Didn't match. Start again."
+            return
+        }
+        guard viewModel.pairVaultCode(entered) else { return }
+        pairNote = nil
+        Task {
+            isWorking = true
+            await viewModel.completeOnboarding()
+            isWorking = false
+            step = .passcode
         }
     }
 
@@ -234,21 +278,27 @@ struct OnboardingView: View {
             .buttonStyle(.secondary)
             .disabled(!viewModel.isScreenTimeAuthorized)
 
-            Button("Block now") {
-                Task {
-                    isWorking = true
-                    await viewModel.completeOnboarding()
-                    isWorking = false
-                    step = .strongest
-                }
-            }
-            .buttonStyle(.primary)
-            .disabled(isWorking)
-            .accessibilityHint("Turns blocking on right away.")
+            Button("Next") { step = .pairCode }
+                .buttonStyle(.primary)
+                .accessibilityHint("Next: pair your vault code.")
 
-        case .strongest:
+        case .pairCode:
+            if firstCode != nil {
+                Button("Start again") {
+                    firstCode = nil
+                    pairDigits = ""
+                }
+                .buttonStyle(.quiet)
+                .frame(maxWidth: .infinity)
+            }
+
+        case .passcode:
             Button("Done") {
-                viewModel.isShowingSetupTip = false
+                Task {
+                    // Lets the "WebLock re-locked. Open to confirm." alert show later.
+                    await viewModel.requestRelockAlerts()
+                    viewModel.isShowingSetupTip = false
+                }
             }
             .buttonStyle(.primary)
         }

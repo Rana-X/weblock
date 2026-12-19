@@ -1,5 +1,48 @@
 # Rebuild notes — Screen Time blocker
 
+## 1.2.0 "unbreakable" (build 9, 2026-12-19) — ships the Screen Time variant
+- Family Controls (Distribution) **approved**. Archive scheme `KeywordBlockerApp-ScreenTime` (Release-ScreenTime). Safari-only `Release` still compiles (1000 taps kept there).
+
+| Piece | What | Where |
+|---|---|---|
+| Web filter | `.specific(≤50)` all browsers. Defaults **39** = 17 YouTube + 22 anime. List cap **44** (5 user slots). **6 slots reserved** for `www.` copies: youtube, crunchyroll, hianime, miruro, animekai, kaido; spare slots get more (aniwatch, 9anime, hidive …). Dropped: youtube-ui.l.google.com, studio/gaming.youtube.com, piped.kavin.rocks, animeheaven.me, funimation.com (redirects to crunchyroll, still blocked). | `AppConfiguration`, `DomainListEditor.filterDomains` |
+| Safari layer | Content blocker, same list. `blockerList.json` regenerated (39 rules). | extension |
+| App shield | `FamilyActivityPicker` tokens + `shield.webDomains` | `ScreenTimeService.apply` |
+| No delete / no install | `application.denyAppRemoval = true` **whenever blocking is on** (no unlock lifts it). `denyAppInstallation = true` except in a code-opened installs window. **Verified in iPhoneOS27.3.sdk** `ManagedSettings.swiftinterface` → `ApplicationSettings` (`Bool?` each). | same |
+| Turn off WebLock | Vault code → `clearAllSettings()` + `AuthorizationCenter.shared.revokeAuthorization(completionHandler:)` (verified in 27.3 SDK `FamilyControls.swiftinterface`, iOS 15+). Only then can WebLock be deleted. Turning on again re-asks for Screen Time. | `turnOffWebLock`, `ScreenTimeService.revokeAuthorization` |
+| Re-apply | Full store rewritten on launch (VM init), foreground, BG refresh, every unlock-window close, Lock now. | `BlockerViewModel.applyScreenTime` |
+| Unlock | **Vault code** (4 digits from Focus Locker's Time Vault slot "iPhone Screen Time code"). Keychain holds only salt + PBKDF2-SHA256 (200k iters), `AfterFirstUnlockThisDeviceOnly`. | `VaultCode`, `SecureStore`, `VaultLock` |
+| Window | Right code → **2 min, one change**: remove site/word/app, turn WebLock off, or **Allow app installs** (fresh 2-min installs window, one at a time, big countdown on Home). Monotonic clock. In memory. | `UnlockWindow` |
+| Installs re-lock | Denied again on: window end while in front (`tick`), every launch / foreground / BG refresh, and `scenePhase == .background` after the window ran out. Local alert at window end: "WebLock re-locked. Open to confirm." (permission asked on the last onboarding screen). Lock now cancels it. | `allowInstalls`, `appDidEnterBackground`, `RelockNotifier` |
+| Brute force | 5 wrong → **1 h**, then 2 h, 4 h … (cap 2^9 h). Count saved to Keychain **before** the result shows. Right code resets. | `LockoutPolicy`, `VaultLock` |
+| Clock tamper | Time served = `CLOCK_MONOTONIC_RAW` delta (same boot). After reboot: min(time since boot, wall time since `max(anchor, wallFloor)`). Wall floor only moves forward. Never over-credits. Checkpoint on launch/fg/bg/attempt. | `TrustedClock` |
+| Onboarding | Screen Time → pick YouTube → **pair code** (type twice) → **locks right away** → tip: set the same 4 digits as the Screen Time passcode; no installs/deletes while locked. No skip. | `OnboardingView` |
+| Setup gate | Home needs `isOnboardingComplete && vault paired`. 1.1 Safari users updating → onboarding once. Pairing refused after setup. | `BlockerViewModel.isSetUp` |
+| Tap path | **Removed** in Screen Time build (`TapUnlockView`, `tapDisable` behind `#if !SCREEN_TIME`). | |
+| Privacy manifest | + `SystemBootTime` / `35F9.1`. `ITSAppUsesNonExemptEncryption = NO` kept (hash only). | `PrivacyInfo.xcprivacy` |
+
+### Safety valve (Mac lost / vault gone) — not in-app
+1. **Settings → Screen Time → Apps with Screen Time Access → WebLock → off.** Clears every WebLock restriction (filter, shields, no-delete, no-install).
+2. It asks for the **Screen Time passcode** (= the vault code). Forgot it → "Forgot Passcode?" → reset with the **Apple ID** password.
+3. Then delete WebLock (Keychain hash may survive deletion; a fresh install just pairs a new code during onboarding).
+
+### Known gaps (check on device)
+- **Installs gap (remaining):** if the user leaves WebLock during the 2-min installs window, installs stay allowed until WebLock next runs (alert tap, launch, foreground, ~4 h BG refresh). iOS gives no timer while suspended. **Deleting is never allowed** while blocking is on, so WebLock can't be removed in that gap. No DeviceActivityMonitor extension: it would need its own Family Controls approval.
+- **YouTube app shield after reinstall:** the shield uses `FamilyActivitySelection.applicationTokens` (`ApplicationToken` = opaque `Token<Application>`). Apple doesn't document whether a token still matches after the app is deleted and reinstalled. Deleting YouTube is blocked while on; reinstalling needs the installs window. **Unsure, verify on device:** reinstall YouTube in an installs window, then check the shield. If it's gone, pick YouTube again (adding is free). The web filter doesn't depend on tokens.
+- After a **reboot**, lockout time before the restart may not count (by design: never over-credit).
+- `.specific` subdomain coverage still unverified. 6 `www.` copies always fit (reserved); up to 11 with defaults only.
+- `denyAppInstallation`: effect on App Store **auto-updates** and Xcode/TestFlight installs unverified. Unlock → Allow app installs to update by hand.
+- Legacy lists > 44 (Safari-only 1.1 allowed 50): extra sites stay in the Safari layer; the Screen Time filter takes the first 44.
+- Anime pirate domains rotate monthly. Dead names kept (clones, habit). Research summary: hianime died 2026-03, animekai 2026-05; miruro/kaido/allmanga now live.
+
+### Verify (this build)
+- `swift test`: **137 tests / 17 suites** green.
+- App-hosted (Debug, fresh iOS 27.0 iPhone 17 Pro Max sim): **164 tests / 19 suites** green. New: `VaultLockTests` (hash, lockout/backoff, clock tamper, unlock/installs window, Keychain persistence) + `VaultViewModelTests` (turn off revokes, installs relock in front + on background, alert scheduled/cancelled).
+  - `xcodebuild test` can't drive simulators here: "CoreSimulator is out of date (1174.21 < 1215.3)". Ran instead: `build-for-testing` (generic sim) → install with `/Library/Developer/PrivateFrameworks/CoreSimulator.framework/Versions/A/Resources/bin/simctl` (the Xcode `simctl` wrapper hangs on `-runFirstLaunch`) → launch with `SIMCTL_CHILD_DYLD_INSERT_LIBRARIES=…/libXCTestBundleInject.dylib`, `XCTestBundlePath`, `XCInjectBundle(Into)`.
+- Builds: `Release` + `Release-ScreenTime` generic iOS, `-allowProvisioningUpdates` OK. Archive `WL-1.2.0-b9.xcarchive`: `family-controls = true`, 1.2.0 / 9. Not uploaded.
+- Screenshots: `brand/screens/ios-120-*.png` via `-demoSnapshot <name>` (DEBUG, opaque; `simctl io screenshot` hangs here). Flags: `-demoPair`, `-demoTip`, `-demoUnlock`, `-demoLockout`, `-demoUnlocked`, `-demoInstalls`, `-demoApps` (sample app rows). Demo vault is in memory, code 1234.
+- App Store: `brand/appstore/iphone-6.9-120/` (1320×2868) + `iphone-6.3-120/` (1206×2622), plain + `-framed` (`FRAMED_SET=120 swift make_framed.swift …`; 6.3 framed = resized + flattened). No status bar.
+
 ## Two variants, one codebase (added 2026-12-01)
 
 | Config | Swift condition | Entitlements | Ships |
@@ -141,7 +184,7 @@
 
 | Bypass | Status | Fix |
 |---|---|---|
-| Settings → Screen Time → revoke app's access | **Open** (main bypass) | Friend sets Screen Time passcode (Lock Screen Time Settings). Shown in onboarding tip + home. |
+| Settings → Screen Time → revoke app's access | **Closed if passcode set** (1.2.0) | Screen Time passcode = vault code (onboarding tip). Apple ID reset is the documented safety valve. |
 | Turn off Screen Time entirely | Open | Same Screen Time passcode (set by a friend). |
 | VPN / proxy / DNS tricks | Partial | Screen Time filter is on-device; VPN doesn't usually beat it, but alt front-ends (Invidious, Piped, NewPipe mirrors) are different domains. Add them to the list. |
 | Other domains (invidious, yewtu.be, piped.video, y2mate…) | Partial | Main mirrors in default list. New instances appear often; add each (50 cap). |
@@ -149,10 +192,11 @@
 | YouTube via Google app search results | Partial | Shield Google app or add google.com. |
 | Another device / computer | Open | Out of scope. |
 | Factory reset | Open | Out of scope. |
-| Reinstall app | Blocked | `denyAppRemoval`. |
+| Reinstall app / install another browser | Blocked (1.2.0) | `denyAppRemoval` + `denyAppInstallation`. |
 | Change clock to stretch the tap window | Blocked | Backward clock closes the window; forward only shortens it. |
 | Edit App Group storage | Blocked | Not reachable without jailbreak. |
-| Just tap 1000 times | By design | Friction only (~4+ min of steady taps). The urge usually passes first. |
+| Just tap 1000 times | Gone in Screen Time build (1.2.0) | Vault code only. Safari-only build keeps taps. |
+| Guess the 4-digit code | Blocked (1.2.0) | 5 tries → 1 h, doubling. Monotonic clock; clock changes / reboots gain nothing. |
 | Non-WebKit browsers (EU alt engines) | Unknown | Screen Time filter should still apply; verify on device. |
 
 ## Tests
@@ -162,7 +206,7 @@
 
 ## Regenerate project
 - `bundle install --path vendor/bundle && bundle exec ruby scripts/generate_xcodeproj.rb`
-- Team, version (1.1.0), build (8), capabilities are set in that script.
+- Team, version (1.2.0), build (9), capabilities are set in that script.
 - Gems here: `GEM_HOME=<gems> GEM_PATH=<gems> ruby scripts/generate_xcodeproj.rb`, then `git checkout -- KeywordBlocker.xcodeproj/project.xcworkspace`.
 
 ## Device build (2026-12-01)

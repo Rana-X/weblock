@@ -19,7 +19,7 @@ public enum DomainListEditor {
     public static func add(
         _ rawValue: String,
         to domains: [String],
-        maxCount: Int = AppConfiguration.maxBlockedDomains
+        maxCount: Int = AppConfiguration.maxListDomains
     ) -> AddResult {
         guard let normalized = BlockInputNormalizer.normalizeDomain(rawValue) else {
             return .invalid
@@ -56,7 +56,7 @@ public enum DomainListEditor {
     public static func mergingDefaults(
         into domains: [String],
         defaults: [String] = AppConfiguration.defaultBlockedDomains,
-        maxCount: Int = AppConfiguration.maxBlockedDomains
+        maxCount: Int = AppConfiguration.maxListDomains
     ) -> [String] {
         var result = Array(Set(domains.compactMap(BlockInputNormalizer.normalizeDomain)))
         for domain in defaults.compactMap(BlockInputNormalizer.normalizeDomain)
@@ -71,14 +71,21 @@ public enum DomainListEditor {
     /// The SDK (iOS 27.2) only says `.specific` "blocks the specified domains"; it does not
     /// promise subdomains. So we also send a `www.` variant for every bare domain
     /// (`youtube.com` → `www.youtube.com`). The user's own domains always win;
-    /// variants only fill spare slots under the 50 cap.
+    /// The list is capped at 44 (`maxListDomains`); 6 slots stay reserved for `www.` copies
+    /// of the main sites, and any other spare slot gets more copies
+    /// (`AppConfiguration.wwwVariantPriority` first). Never more than 50 in total.
     public static func filterDomains(
         for domains: [String],
-        maxCount: Int = AppConfiguration.maxBlockedDomains
+        maxCount: Int = AppConfiguration.maxBlockedDomains,
+        reserved: Int = AppConfiguration.reservedWwwSlots
     ) -> [String] {
-        var result = clamped(domains, maxCount: maxCount)
+        // The list gets at most `maxCount - reserved`; the rest is for www. copies.
+        var result = clamped(domains, maxCount: max(0, maxCount - reserved))
         var seen = Set(result)
-        for domain in result where result.count < maxCount {
+        // Main sites first (youtube.com, crunchyroll.com, …), then the rest in list order.
+        let priority = AppConfiguration.wwwVariantPriority.filter(seen.contains)
+        let ordered = priority + result.filter { !priority.contains($0) }
+        for domain in ordered where result.count < maxCount {
             guard domain.split(separator: ".").count == 2 else { continue }
             let variant = "www." + domain
             if seen.insert(variant).inserted {
@@ -91,7 +98,7 @@ public enum DomainListEditor {
     /// Free slots left in the user's list.
     public static func slotsLeft(
         _ domains: [String],
-        maxCount: Int = AppConfiguration.maxBlockedDomains
+        maxCount: Int = AppConfiguration.maxListDomains
     ) -> Int {
         max(0, maxCount - domains.count)
     }

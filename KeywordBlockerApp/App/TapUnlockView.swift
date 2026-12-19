@@ -1,3 +1,5 @@
+// Safari-only build. The Screen Time build unlocks with the vault code (VaultUnlockView).
+#if !SCREEN_TIME
 import Combine
 import SwiftUI
 
@@ -146,3 +148,4 @@ struct TapUnlockView: View {
             .padding(.bottom, 8)
     }
 }
+#endif

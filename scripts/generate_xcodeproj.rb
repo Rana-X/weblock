@@ -19,8 +19,9 @@ APP_TARGET_DEVICE_FAMILY = "1"
 DEVELOPMENT_TEAM = "PN9G8W86X6"
 # Live App Store app (checked 2026-12-01): "WebLock Focus Blocker" 1.0.1,
 # bundle com.ranax.weblock.BlockerExtension. This build ships as an update to it.
-MARKETING_VERSION = "1.1.0"
-BUILD_NUMBER = "8"
+# 1.2.0 (build 9) = first Screen Time release (Family Controls Distribution approved).
+MARKETING_VERSION = "1.2.0"
+BUILD_NUMBER = "9"
 EXTENSION_TARGET_DEVICE_FAMILY = "1,2"
 
 # --- Variants (one codebase, compile-time switch) ---
@@ -210,6 +211,15 @@ shared_sources = [
     "KeywordBlockerShared/ReloadCoalescer.swift",
 ]
 
+# Vault code + lockout + unlock window: app only (the Safari extension never needs them).
+vault_sources = [
+    "KeywordBlockerShared/TrustedClock.swift",
+    "KeywordBlockerShared/VaultCode.swift",
+    "KeywordBlockerShared/VaultLock.swift",
+    "KeywordBlockerShared/SecureStore.swift",
+    "KeywordBlockerShared/UnlockWindow.swift",
+]
+
 app_sources = [
     "KeywordBlockerApp/App/KeywordBlockerApp.swift",
     "KeywordBlockerApp/App/BlockerReloadService.swift",
@@ -219,6 +229,8 @@ app_sources = [
     "KeywordBlockerApp/App/OnboardingView.swift",
     "KeywordBlockerApp/App/HomeView.swift",
     "KeywordBlockerApp/App/TapUnlockView.swift",
+    "KeywordBlockerApp/App/VaultUnlockView.swift",
+    "KeywordBlockerApp/App/RelockNotifier.swift",
     "KeywordBlockerApp/App/SettingsView.swift",
     "KeywordBlockerApp/App/Theme.swift",
     "KeywordBlockerApp/App/AppVariant.swift",
@@ -241,6 +253,8 @@ test_sources = [
     "KeywordBlockerCoreTests/BundledFallbackListTests.swift",
     "KeywordBlockerCoreTests/ReloadPolicyTests.swift",
     "KeywordBlockerCoreTests/ReloadCoalescerTests.swift",
+    "KeywordBlockerCoreTests/VaultLockTests.swift",
+    "KeywordBlockerCoreTests/VaultViewModelTests.swift",
 ]
 
 support_files = [
@@ -292,7 +306,7 @@ configure_target(
 
 configure_test_target(test_target)
 
-add_sources(project, app_target, shared_sources + app_sources)
+add_sources(project, app_target, shared_sources + vault_sources + app_sources)
 add_sources(project, extension_target, shared_sources + extension_sources)
 add_sources(project, test_target, test_sources)
 add_resources(project, app_target, app_resources)

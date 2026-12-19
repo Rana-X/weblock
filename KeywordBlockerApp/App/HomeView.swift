@@ -11,7 +11,7 @@ struct HomeView: View {
     @State private var isPickerPresented = false
     @State private var draftSelection = FamilyActivitySelection()
     #endif
-    @State private var isTapUnlockPresented = false
+    @State private var isUnlockPresented = false
     @State private var isTurnOffConfirmPresented = false
     @State private var isSettingsPresented = false
     @State private var isNotBlockingPresented = false
@@ -56,7 +56,7 @@ struct HomeView: View {
         .onReceive(ticker) { _ in viewModel.tick() }
         #if SCREEN_TIME
         .familyActivityPicker(
-            headerText: "Adding is free. Removing needs an unlock.",
+            headerText: "Adding is free. Removing needs the vault code.",
             isPresented: $isPickerPresented,
             selection: $draftSelection
         )
@@ -68,8 +68,12 @@ struct HomeView: View {
             }
         }
         #endif
-        .fullScreenCover(isPresented: $isTapUnlockPresented) {
+        .fullScreenCover(isPresented: $isUnlockPresented) {
+            #if SCREEN_TIME
+            VaultUnlockView(viewModel: viewModel)
+            #else
             TapUnlockView(viewModel: viewModel)
+            #endif
         }
         .sheet(isPresented: $isSettingsPresented) {
             SettingsView(viewModel: viewModel)
@@ -79,12 +83,21 @@ struct HomeView: View {
             NotBlockingChecklistView()
         }
         #endif
+        #if SCREEN_TIME
+        .confirmationDialog("Turn off WebLock?", isPresented: $isTurnOffConfirmPresented, titleVisibility: .visible) {
+            Button("Turn off") { Task { await viewModel.turnOffWebLock() } }
+            Button("Keep it on", role: .cancel) {}
+        } message: {
+            Text("Clears every block and Screen Time access. Then you can delete WebLock.")
+        }
+        #else
         .confirmationDialog("Turn off all blocking?", isPresented: $isTurnOffConfirmPresented, titleVisibility: .visible) {
             Button("Turn off") { viewModel.setBlockingEnabled(false) }
             Button("Keep it on", role: .cancel) {}
         } message: {
-            Text(AppVariant.hasScreenTime ? "YouTube opens again everywhere." : "YouTube opens again in Safari.")
+            Text("YouTube opens again in Safari.")
         }
+        #endif
     }
 
     private var isProtected: Bool { viewModel.isProtected }
@@ -137,22 +150,26 @@ struct HomeView: View {
             chips
 
             #if SCREEN_TIME
-            if !viewModel.isScreenTimeAuthorized {
+            if !viewModel.isBlockingEnabled {
+                // After "Turn off WebLock" Screen Time access is gone too: ask again, then lock.
+                Button("Turn WebLock on") {
+                    Task {
+                        if !viewModel.isScreenTimeAuthorized { _ = await viewModel.requestScreenTimeAccess() }
+                        viewModel.setBlockingEnabled(true)
+                    }
+                }
+                .buttonStyle(.primary)
+            } else if !viewModel.isScreenTimeAuthorized {
                 Button("Turn on Screen Time") {
                     Task { _ = await viewModel.requestScreenTimeAccess() }
                 }
                 .buttonStyle(.primary)
-                if let error = viewModel.screenTimeError {
-                    Text(error)
-                        .textRole(.label)
-                        .foregroundStyle(Theme.muted)
-                        .wraps()
-                }
             }
-
-            if !viewModel.isBlockingEnabled {
-                Button("Turn blocking on") { viewModel.setBlockingEnabled(true) }
-                    .buttonStyle(viewModel.isScreenTimeAuthorized ? AnyButtonStyle(.primary) : AnyButtonStyle(.secondary))
+            if let error = viewModel.screenTimeError {
+                Text(error)
+                    .textRole(.label)
+                    .foregroundStyle(Theme.muted)
+                    .wraps()
             }
             #else
             if viewModel.isBlockingEnabled && !viewModel.safariStatus.isOn {
@@ -230,8 +247,8 @@ struct HomeView: View {
         FlowChips {
             #if SCREEN_TIME
             Chip(text: "\(viewModel.blockedDomains.count) sites · all browsers")
-            if viewModel.blockedAppCount > 0 {
-                Chip(text: viewModel.blockedAppCount == 1 ? "1 app" : "\(viewModel.blockedAppCount) apps")
+            if shownAppCount > 0 {
+                Chip(text: shownAppCount == 1 ? "1 app" : "\(shownAppCount) apps")
             }
             #else
             Chip(text: "\(viewModel.blockedDomains.count) sites · Safari")
@@ -243,11 +260,81 @@ struct HomeView: View {
                     tint: Theme.accent
                 )
             }
+            #if SCREEN_TIME
+            if viewModel.areInstallsAllowed {
+                Chip(
+                    text: "Installs open · \(DurationText.short(viewModel.unlockRemaining))",
+                    systemImage: "arrow.down.app",
+                    tint: Theme.accent
+                )
+            } else if viewModel.isProtected {
+                Chip(text: "No installs or deletes", systemImage: "lock.fill")
+            }
+            #endif
         }
     }
 
     // MARK: Lock
 
+    #if SCREEN_TIME
+    @ViewBuilder
+    private var lockSection: some View {
+        VStack(alignment: .leading, spacing: 16) {
+            if viewModel.areInstallsAllowed {
+                SectionHeader(title: "Installs open")
+                Text(verbatim: DurationText.clock(viewModel.unlockRemaining))
+                    .textRole(.counter)
+                    .foregroundStyle(Theme.accent)
+                    .contentTransition(.numericText())
+                    .lineLimit(1)
+                    .minimumScaleFactor(0.5)
+                    .accessibilityLabel("\(DurationText.spoken(viewModel.unlockRemaining)) left")
+                Text("Update or install apps now.\nDeleting stays blocked.")
+                    .textRole(.body)
+                    .foregroundStyle(Theme.muted)
+                    .wraps()
+                Button("Lock now") { viewModel.lockNow() }
+                    .buttonStyle(.primary)
+            } else if viewModel.isUnlocked {
+                SectionHeader(title: "Unlocked", detail: "\(DurationText.short(viewModel.unlockRemaining)) left")
+                Text("One change, then it locks.")
+                    .textRole(.body)
+                    .foregroundStyle(Theme.muted)
+                    .wraps()
+                Button("Lock now") { viewModel.lockNow() }
+                    .buttonStyle(.primary)
+                Button {
+                    viewModel.allowInstalls()
+                } label: {
+                    Label("Allow app installs · 2 min", systemImage: "arrow.down.app")
+                }
+                .buttonStyle(.secondary)
+                .accessibilityHint("Uses your one change. For updates and new apps.")
+                if viewModel.isBlockingEnabled {
+                    Button("Turn off WebLock") { isTurnOffConfirmPresented = true }
+                        .buttonStyle(.secondary)
+                        .accessibilityHint("Clears every block. Then you can delete WebLock.")
+                }
+            } else {
+                SectionHeader(title: "Need a change?")
+                Text("Adding is free.\nRemoving needs the vault code.")
+                    .textRole(.body)
+                    .foregroundStyle(Theme.muted)
+                    .wraps()
+                Button {
+                    isUnlockPresented = true
+                } label: {
+                    Label("Unlock with vault code", systemImage: "key")
+                }
+                .buttonStyle(.secondary)
+                .accessibilityHint("Opens the code screen.")
+                if viewModel.isLockedOut {
+                    note("Too many tries. Wait \(DurationText.short(viewModel.lockoutRemaining)).")
+                }
+            }
+        }
+    }
+    #else
     @ViewBuilder
     private var lockSection: some View {
         VStack(alignment: .leading, spacing: 16) {
@@ -270,7 +357,7 @@ struct HomeView: View {
                     .foregroundStyle(Theme.muted)
                     .wraps()
                 Button {
-                    isTapUnlockPresented = true
+                    isUnlockPresented = true
                 } label: {
                     Label("Tap 1000 times", systemImage: "hand.tap")
                 }
@@ -279,6 +366,7 @@ struct HomeView: View {
             }
         }
     }
+    #endif
 
     // MARK: Sites
 
@@ -320,14 +408,25 @@ struct HomeView: View {
     // MARK: Apps
 
     #if SCREEN_TIME
+    /// DEBUG `-demoApps`: sample app names for screenshots (real tokens can't be faked).
+    private var demoAppNames: [String] {
+        #if DEBUG
+        DemoMode.has("-demoApps") ? ["YouTube", "Crunchyroll"] : []
+        #else
+        []
+        #endif
+    }
+
+    private var shownAppCount: Int { viewModel.blockedAppCount + demoAppNames.count }
+
     private var appsSection: some View {
         VStack(alignment: .leading, spacing: 16) {
             SectionHeader(
                 title: "Apps",
-                detail: viewModel.blockedAppCount > 0 ? "\(viewModel.blockedAppCount) picked" : nil
+                detail: shownAppCount > 0 ? "\(shownAppCount) picked" : nil
             )
 
-            if viewModel.blockedAppCount == 0 {
+            if shownAppCount == 0 {
                 Text("No apps yet. Pick YouTube.")
                     .textRole(.body)
                     .foregroundStyle(Theme.muted)
@@ -336,8 +435,15 @@ struct HomeView: View {
                 VStack(alignment: .leading, spacing: 0) {
                     let apps = Array(viewModel.appSelection.applicationTokens)
                     let categories = Array(viewModel.appSelection.categoryTokens)
-                    ForEach(Array(apps.enumerated()), id: \.element) { index, token in
+                    ForEach(Array(demoAppNames.enumerated()), id: \.element) { index, name in
                         if index > 0 { Hairline() }
+                        Label(name, systemImage: "play.rectangle.fill")
+                            .textRole(.body)
+                            .foregroundStyle(Theme.ink)
+                            .padding(.vertical, 14)
+                    }
+                    ForEach(Array(apps.enumerated()), id: \.element) { index, token in
+                        if index > 0 || !demoAppNames.isEmpty { Hairline() }
                         Label(token)
                             .textRole(.body)
                             .foregroundStyle(Theme.ink)
@@ -392,12 +498,12 @@ struct HomeView: View {
 
     // MARK: Pieces
 
-    /// Remove while unlocked. While locked, "Remove" opens the tap screen.
+    /// Remove while unlocked. While locked, "Remove" opens the unlock screen.
     private func removeTapped(_ remove: () -> Void) {
         if viewModel.isUnlocked {
             withAnimation(Theme.spring) { remove() }
         } else {
-            isTapUnlockPresented = true
+            isUnlockPresented = true
         }
     }
 
