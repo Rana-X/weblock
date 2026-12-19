@@ -50,8 +50,13 @@ final class ScreenTimeService {
         }
     }
 
-    /// Pushes the full blocking state to iOS. Safe to call often.
-    func apply(domains: [String], selection: FamilyActivitySelection, isEnabled: Bool) {
+    /// Pushes the FULL blocking state to iOS. Safe to call often. Every field is written
+    /// every time, so the store always matches the saved state (launch, foreground,
+    /// background refresh, unlock window closing) and can never drift.
+    ///
+    /// - `allowAppChanges`: the vault code was entered and its one change was spent on
+    ///   "allow installs and deletes". Only for the rest of that 2-minute window.
+    func apply(domains: [String], selection: FamilyActivitySelection, isEnabled: Bool, allowAppChanges: Bool = false) {
         guard isAuthorized else { return }
 
         guard isEnabled else {
@@ -77,10 +82,14 @@ final class ScreenTimeService {
             store.shield.webDomainCategories = .specific(selection.categoryTokens)
         }
 
-        // Anti-cheat while locked: can't delete apps (incl. this one).
-        store.application.denyAppRemoval = true
-        // No clock lock: the only unlock is 1000 taps (in memory, 2 min), so a clock change
-        // gains nothing. nil also clears the value older dev builds set in this store.
+        // Locked: no deleting apps (WebLock included) and no installing apps (no new
+        // browser, no reinstalling YouTube). SDK (iOS 27.3) `ApplicationSettings`:
+        // `denyAppRemoval: Bool?`, `denyAppInstallation: Bool?`. nil = not restricted.
+        store.application.denyAppRemoval = allowAppChanges ? nil : true
+        store.application.denyAppInstallation = allowAppChanges ? nil : true
+        // No clock lock: the unlock window and the lockout run on the monotonic clock
+        // (`TrustedClock`), so a clock change gains nothing. nil also clears the value
+        // older dev builds set in this store.
         store.dateAndTime.requireAutomaticDateAndTime = nil
     }
 

@@ -5,7 +5,13 @@ struct ContentView: View {
 
     var body: some View {
         Group {
-            #if DEBUG
+            #if DEBUG && SCREEN_TIME
+            if DemoMode.current == .unlock {
+                VaultUnlockView(viewModel: viewModel)
+            } else {
+                router
+            }
+            #elseif DEBUG
             if DemoMode.current == .tap {
                 TapUnlockView(viewModel: viewModel)
             } else {
@@ -16,12 +22,14 @@ struct ContentView: View {
             #endif
         }
         .background(Theme.bg.ignoresSafeArea())
-        .animation(Theme.spring, value: viewModel.isOnboardingComplete && !viewModel.isShowingSetupTip)
+        .animation(Theme.spring, value: viewModel.isSetUp && !viewModel.isShowingSetupTip)
     }
 
     @ViewBuilder
     private var router: some View {
-        if viewModel.isOnboardingComplete && !viewModel.isShowingSetupTip {
+        // Screen Time build: also needs a paired vault code (users updating from the
+        // Safari-only 1.1 go through setup once).
+        if viewModel.isSetUp && !viewModel.isShowingSetupTip {
             HomeView(viewModel: viewModel)
                 .transition(.opacity)
         } else {

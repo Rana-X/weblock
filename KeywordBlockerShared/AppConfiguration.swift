@@ -16,7 +16,8 @@ public enum AppConfiguration {
     /// See the doc comment on `WebContentSettings.FilterPolicy` in the ManagedSettings SDK.
     public static let maxBlockedDomains = 50
 
-    /// Domains blocked out of the box.
+    /// Domains blocked out of the box: 21 YouTube hosts + mirrors, 24 anime sites = 45.
+    /// Leaves 5 of the 50 Screen Time slots for the user's own sites.
     public static let defaultBlockedDomains: [String] = [
         "youtube.com",
         "m.youtube.com",
@@ -41,5 +42,45 @@ public enum AppConfiguration {
         "piped.kavin.rocks",
         "inv.nadeko.net",
         "invidious.nerdvpn.de",
+        // Anime streaming (checked 2026-12). Pirate sites die and come back under new
+        // names; dead names stay because clones reuse them and they get typed from habit.
+        "crunchyroll.com",
+        "hianime.to",
+        "miruro.tv",
+        "animekai.to",
+        "kaido.to",
+        "aniwatch.to",
+        "aniwatchtv.to",
+        "zoro.to",
+        "9anime.to",
+        "9animetv.to",
+        "aniwave.to",
+        "gogoanime3.co",
+        "anitaku.to",
+        "animepahe.ru",
+        "animepahe.pw",
+        "allmanga.to",
+        "animesuge.to",
+        "anix.to",
+        "kissanime.com.ru",
+        "myanime.live",
+        "animeflv.net",
+        "animeheaven.me",
+        "hidive.com",
+        "funimation.com",
+    ]
+
+    /// Which bare domains get a `www.` copy first when spare Screen Time slots are few
+    /// (`DomainListEditor.filterDomains`). The SDK doesn't promise subdomain coverage.
+    public static let wwwVariantPriority: [String] = [
+        "youtube.com",
+        "crunchyroll.com",
+        "hianime.to",
+        "miruro.tv",
+        "animekai.to",
+        "kaido.to",
+        "aniwatch.to",
+        "9anime.to",
+        "hidive.com",
     ]
 }

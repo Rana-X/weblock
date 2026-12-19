@@ -8,9 +8,16 @@ Ships as an **update** to the live app **WebLock Focus Blocker** (id6762103160).
 | Safari content blocker | `com.ranax.weblock.BlockerExtension.ContentBlocker` |
 | Tests | `com.ranax.weblock.BlockerExtension.Tests` |
 | App Group | `group.com.ranax.weblock.shared` |
-| Version / build | 1.1.0 / 4 (live is 1.0.1) |
+| Version / build | **1.2.0 / 9** (Screen Time). 1.1.0 / 8 was Safari-only. |
 
-## Which build? (read first)
+## 1.2.0 (now): ship the Screen Time build
+- Family Controls (Distribution) **approved** for `com.ranax.weblock.BlockerExtension`.
+- Archive scheme **KeywordBlockerApp-ScreenTime** (config **Release-ScreenTime**).
+- Check: `codesign -d --entitlements - <app>` → `com.apple.developer.family-controls` = true (verified on the 1.2.0 b9 archive).
+- Paste "Screen Time build" What's New + review notes from **APP_STORE_LISTING.md** (1.2.0 section). The older Screen Time notes below are stale (1000 taps).
+- **Testing on your own iPhone:** while WebLock is locked, `denyAppInstallation` may stop Xcode / TestFlight from installing a new build. Unlock with the vault code → **Allow app installs and deletes** → install within the 2 minutes.
+
+## Which build? (history, read for context)
 
 | Now (no Family Controls approval yet) | After Apple approves Family Controls (Distribution) |
 |---|---|
@@ -81,7 +88,7 @@ Ships as an **update** to the live app **WebLock Focus Blocker** (id6762103160).
 > • To remove a site: tap 1000 times. The urge passes first.
 > • Chrome and app blocking come soon.
 
-## Screen Time build — Review notes (paste)
+## Screen Time build — Review notes (STALE: pre-1.2.0, 1000 taps. Use APP_STORE_LISTING.md)
 
 > This app helps people stop compulsive YouTube use. It uses the Family Controls entitlement with **individual** authorization (the user authorizes themselves, no parent/child setup).
 >
@@ -94,7 +101,7 @@ Ships as an **update** to the live app **WebLock Focus Blocker** (id6762103160).
 >
 > While blocking is on we set `denyAppRemoval` so the user can't impulsively delete the app; the onboarding explains this and turning blocking off removes it. All data is stored on-device only. No account, no network calls.
 
-## Screen Time build — What's New (paste)
+## Screen Time build — What's New (STALE: use APP_STORE_LISTING.md 1.2.0)
 
 > **YouTube, blocked. For real.**
 > • Blocks sites in **every browser** — Safari, Chrome, all of them.

@@ -28,7 +28,7 @@ struct DomainNormalizationTests {
     @Test
     func defaultListIsValidAndNormalized() {
         let defaults = AppConfiguration.defaultBlockedDomains
-        #expect(defaults.count == 21)
+        #expect(defaults.count == 45)
         #expect(Set(defaults).count == defaults.count)
         for domain in defaults {
             #expect(BlockInputNormalizer.normalizeDomain(domain) == domain)
@@ -40,10 +40,24 @@ struct DomainNormalizationTests {
                        "youtube-ui.l.google.com", "tv.youtube.com", "studio.youtube.com", "gaming.youtube.com"] {
             #expect(defaults.contains(mirror))
         }
-        // Room left for the user's own sites, even after www. variants.
-        #expect(defaults.count <= 25)
-        #expect(DomainListEditor.filterDomains(for: defaults).count <= 35)
-        #expect(DomainListEditor.slotsLeft(defaults) == 29)
+        for anime in ["crunchyroll.com", "hianime.to", "aniwatch.to", "9anime.to", "aniwave.to", "gogoanime3.co",
+                      "anitaku.to", "animepahe.ru", "kissanime.com.ru", "zoro.to", "animekai.to", "animesuge.to",
+                      "anix.to", "funimation.com", "myanime.live", "animeflv.net", "miruro.tv", "hidive.com"] {
+            #expect(defaults.contains(anime))
+        }
+        // ~5 slots left for the user's own sites; www. copies only fill what's spare.
+        #expect(DomainListEditor.slotsLeft(defaults) == 5)
+        #expect(DomainListEditor.filterDomains(for: defaults).count == 50)
+        for priority in AppConfiguration.wwwVariantPriority {
+            #expect(defaults.contains(priority))
+        }
+    }
+
+    @Test
+    func wwwCopiesGoToTheMainSitesFirst() {
+        let result = DomainListEditor.filterDomains(for: AppConfiguration.defaultBlockedDomains.sorted())
+        let variants = Array(result.dropFirst(AppConfiguration.defaultBlockedDomains.count))
+        #expect(variants == ["www.youtube.com", "www.crunchyroll.com", "www.hianime.to", "www.miruro.tv", "www.animekai.to"])
     }
 }
 

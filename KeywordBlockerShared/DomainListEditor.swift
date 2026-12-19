@@ -71,14 +71,18 @@ public enum DomainListEditor {
     /// The SDK (iOS 27.2) only says `.specific` "blocks the specified domains"; it does not
     /// promise subdomains. So we also send a `www.` variant for every bare domain
     /// (`youtube.com` → `www.youtube.com`). The user's own domains always win;
-    /// variants only fill spare slots under the 50 cap.
+    /// variants only fill spare slots under the 50 cap, main sites first
+    /// (`AppConfiguration.wwwVariantPriority`).
     public static func filterDomains(
         for domains: [String],
         maxCount: Int = AppConfiguration.maxBlockedDomains
     ) -> [String] {
         var result = clamped(domains, maxCount: maxCount)
         var seen = Set(result)
-        for domain in result where result.count < maxCount {
+        // Main sites first (youtube.com, crunchyroll.com, …), then the rest in list order.
+        let priority = AppConfiguration.wwwVariantPriority.filter(seen.contains)
+        let ordered = priority + result.filter { !priority.contains($0) }
+        for domain in ordered where result.count < maxCount {
             guard domain.split(separator: ".").count == 2 else { continue }
             let variant = "www." + domain
             if seen.insert(variant).inserted {

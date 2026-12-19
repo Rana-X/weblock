@@ -11,7 +11,7 @@ struct HomeView: View {
     @State private var isPickerPresented = false
     @State private var draftSelection = FamilyActivitySelection()
     #endif
-    @State private var isTapUnlockPresented = false
+    @State private var isUnlockPresented = false
     @State private var isTurnOffConfirmPresented = false
     @State private var isSettingsPresented = false
     @State private var isNotBlockingPresented = false
@@ -56,7 +56,7 @@ struct HomeView: View {
         .onReceive(ticker) { _ in viewModel.tick() }
         #if SCREEN_TIME
         .familyActivityPicker(
-            headerText: "Adding is free. Removing needs an unlock.",
+            headerText: "Adding is free. Removing needs the vault code.",
             isPresented: $isPickerPresented,
             selection: $draftSelection
         )
@@ -68,8 +68,12 @@ struct HomeView: View {
             }
         }
         #endif
-        .fullScreenCover(isPresented: $isTapUnlockPresented) {
+        .fullScreenCover(isPresented: $isUnlockPresented) {
+            #if SCREEN_TIME
+            VaultUnlockView(viewModel: viewModel)
+            #else
             TapUnlockView(viewModel: viewModel)
+            #endif
         }
         .sheet(isPresented: $isSettingsPresented) {
             SettingsView(viewModel: viewModel)
@@ -83,7 +87,7 @@ struct HomeView: View {
             Button("Turn off") { viewModel.setBlockingEnabled(false) }
             Button("Keep it on", role: .cancel) {}
         } message: {
-            Text(AppVariant.hasScreenTime ? "YouTube opens again everywhere." : "YouTube opens again in Safari.")
+            Text(AppVariant.hasScreenTime ? "YouTube and anime open again everywhere." : "YouTube opens again in Safari.")
         }
     }
 
@@ -243,11 +247,69 @@ struct HomeView: View {
                     tint: Theme.accent
                 )
             }
+            #if SCREEN_TIME
+            if viewModel.areAppChangesAllowed {
+                Chip(
+                    text: "App changes · \(DurationText.short(viewModel.unlockRemaining))",
+                    systemImage: "lock.open",
+                    tint: Theme.accent
+                )
+            } else if viewModel.isProtected {
+                Chip(text: "No installs or deletes", systemImage: "lock.fill")
+            }
+            #endif
         }
     }
 
     // MARK: Lock
 
+    #if SCREEN_TIME
+    @ViewBuilder
+    private var lockSection: some View {
+        VStack(alignment: .leading, spacing: 16) {
+            if viewModel.areAppChangesAllowed {
+                SectionHeader(title: "App changes on", detail: "\(DurationText.short(viewModel.unlockRemaining)) left")
+                Text("Install or delete apps now.\nThen it locks again.")
+                    .textRole(.body)
+                    .foregroundStyle(Theme.muted)
+                    .wraps()
+                Button("Lock now") { viewModel.lockNow() }
+                    .buttonStyle(.primary)
+            } else if viewModel.isUnlocked {
+                SectionHeader(title: "Unlocked", detail: "\(DurationText.short(viewModel.unlockRemaining)) left")
+                Text("One change, then it locks.")
+                    .textRole(.body)
+                    .foregroundStyle(Theme.muted)
+                    .wraps()
+                Button("Lock now") { viewModel.lockNow() }
+                    .buttonStyle(.primary)
+                if viewModel.isBlockingEnabled {
+                    Button("Turn off blocking") { isTurnOffConfirmPresented = true }
+                        .buttonStyle(.secondary)
+                }
+                Button("Allow app installs and deletes") { viewModel.allowAppChanges() }
+                    .buttonStyle(.secondary)
+                    .accessibilityHint("Uses your one change. Ends with the window.")
+            } else {
+                SectionHeader(title: "Need a change?")
+                Text("Adding is free.\nRemoving needs the vault code.")
+                    .textRole(.body)
+                    .foregroundStyle(Theme.muted)
+                    .wraps()
+                Button {
+                    isUnlockPresented = true
+                } label: {
+                    Label("Unlock with vault code", systemImage: "key")
+                }
+                .buttonStyle(.secondary)
+                .accessibilityHint("Opens the code screen.")
+                if viewModel.isLockedOut {
+                    note("Too many tries. Wait \(DurationText.short(viewModel.lockoutRemaining)).")
+                }
+            }
+        }
+    }
+    #else
     @ViewBuilder
     private var lockSection: some View {
         VStack(alignment: .leading, spacing: 16) {
@@ -270,7 +332,7 @@ struct HomeView: View {
                     .foregroundStyle(Theme.muted)
                     .wraps()
                 Button {
-                    isTapUnlockPresented = true
+                    isUnlockPresented = true
                 } label: {
                     Label("Tap 1000 times", systemImage: "hand.tap")
                 }
@@ -279,6 +341,7 @@ struct HomeView: View {
             }
         }
     }
+    #endif
 
     // MARK: Sites
 
@@ -392,12 +455,12 @@ struct HomeView: View {
 
     // MARK: Pieces
 
-    /// Remove while unlocked. While locked, "Remove" opens the tap screen.
+    /// Remove while unlocked. While locked, "Remove" opens the unlock screen.
     private func removeTapped(_ remove: () -> Void) {
         if viewModel.isUnlocked {
             withAnimation(Theme.spring) { remove() }
         } else {
-            isTapUnlockPresented = true
+            isUnlockPresented = true
         }
     }
 

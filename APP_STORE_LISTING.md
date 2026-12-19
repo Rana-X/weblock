@@ -1,4 +1,66 @@
-# App Store listing — WebLock 1.1.0 (Safari-only)
+# App Store listing — WebLock 1.2.0 (Screen Time, "unbreakable")
+
+Paste-ready text. Build: scheme **KeywordBlockerApp-ScreenTime** (Release-ScreenTime), **1.2.0 / 9**.
+Family Controls (Distribution) is approved for `com.ranax.weblock.BlockerExtension`.
+
+## Subtitle (≤ 30)
+
+> Block YouTube and anime
+
+## Promotional text (≤ 170, 132 used)
+
+> Block YouTube and anime in every browser. Shield the YouTube app. Undo needs your 4-digit vault code. No account. No data collected.
+
+## What's New 1.2.0 (paste)
+
+> **Unbreakable mode.**
+> • Blocks YouTube and anime sites in every browser.
+> • Shields the YouTube app.
+> • While locked, apps can't be installed or deleted.
+> • To change anything: your 4-digit vault code. Then one change in 2 minutes.
+> • 5 wrong codes: wait 1 hour. Then longer.
+> • The 1000-tap unlock is gone.
+
+## App Review notes 1.2.0 (paste)
+
+> WebLock helps people stop compulsive YouTube and anime use. It uses the Family Controls entitlement with **individual** authorization (`AuthorizationCenter.requestAuthorization(for: .individual)`): the user restricts **their own** iPhone. No parent/child setup, no Family Sharing. Purpose: self-control.
+>
+> What it sets (ManagedSettings, one named store): a web filter `.specific(≤50 domains)` (YouTube + anime sites, every browser); shields on apps the user picks with FamilyActivityPicker; `denyAppRemoval` and `denyAppInstallation` while locked. It never reads Screen Time activity data. No account, no server, no analytics. Nothing leaves the device.
+>
+> How to test:
+> 1. Launch → tap **Allow** → approve Screen Time (needs the device passcode).
+> 2. Tap **Pick apps** → choose any app → Done → **Next**.
+> 3. Pair a code: **type any 4 digits you choose** (e.g. 2580), then again. There is no demo code: you set your own. The app keeps only a salted hash in the Keychain (this device only).
+> 4. WebLock locks right away. Tip screen → **Done**. Safari or Chrome: youtube.com and crunchyroll.com are blocked. Installing or deleting apps is blocked while locked (onboarding says so).
+> 5. Unlock: Home → **Unlock with vault code** → your 4 digits → a 2-minute window for **one** change: **Turn off blocking** (clears every restriction), remove a site, or **Allow app installs and deletes**. Then it locks again.
+> 6. 5 wrong codes → 1 hour wait (then 2 h, 4 h …). This is brute-force protection, not a paywall.
+> 7. Remove everything at any time, even without the code: **Settings → Screen Time → Apps with Screen Time Access → WebLock → off**. All restrictions clear at once. (It asks for a Screen Time passcode only if one is set; a review device has none.)
+>
+> "Vault code": the user keeps their code in a time-delay vault on their own Mac, so they can't reach it on impulse. The app doesn't talk to the Mac. Any 4 digits work.
+
+## App Privacy (unchanged)
+
+- **"Data Not Collected."** New in 1.2.0: a salted PBKDF2 hash of the 4-digit code and the wrong-try count, in the Keychain, this device only. Never sent anywhere.
+- Encryption: hashing for a password check only → exempt. `ITSAppUsesNonExemptEncryption = NO` kept.
+- Privacy manifest: added `NSPrivacyAccessedAPICategorySystemBootTime` reason `35F9.1` (monotonic clock for the lockout and 2-min window timers).
+
+## Screenshots 1.2.0 (raw, Debug demo flags)
+
+| File (`/Users/ranax/ninja/brand/screens/`) | Launch args |
+|---|---|
+| `ios-120-onboarding-screentime.png` | `-demoOnboarding` |
+| `ios-120-onboarding-pair.png` | `-demoOnboarding -demoPair` |
+| `ios-120-onboarding-passcode.png` | `-demoOnboarding -demoTip` |
+| `ios-120-home.png` | `-demoHome` |
+| `ios-120-home-unlocked.png` | `-demoHome -demoUnlocked -demoScrollY 0.12` |
+| `ios-120-unlock.png` | `-demoUnlock` |
+| `ios-120-lockout.png` | `-demoUnlock -demoLockout` |
+
+- Captured with `-demoSnapshot <name>` (writes `tmp/<name>.png` in the app's data container). No status bar. App Store sizes (1320×2868) still need a 6.9" capture + framing.
+
+---
+
+# (History) App Store listing — WebLock 1.1.0 (Safari-only)
 
 Paste-ready text for App Store Connect. Build: scheme **KeywordBlockerApp** (Release), 1.1.0 / 4.
 This version blocks in **Safari only**. Never claim Chrome, other browsers or apps.

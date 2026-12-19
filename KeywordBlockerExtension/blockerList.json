@@ -4,6 +4,150 @@
       "type" : "block"
     },
     "trigger" : {
+      "url-filter" : "^[^:]+://([^/:?#]*\\.)?9anime\\.to\\.?[:/?#]",
+      "url-filter-is-case-sensitive" : false
+    }
+  },
+  {
+    "action" : {
+      "type" : "block"
+    },
+    "trigger" : {
+      "url-filter" : "^[^:]+://([^/:?#]*\\.)?9animetv\\.to\\.?[:/?#]",
+      "url-filter-is-case-sensitive" : false
+    }
+  },
+  {
+    "action" : {
+      "type" : "block"
+    },
+    "trigger" : {
+      "url-filter" : "^[^:]+://([^/:?#]*\\.)?allmanga\\.to\\.?[:/?#]",
+      "url-filter-is-case-sensitive" : false
+    }
+  },
+  {
+    "action" : {
+      "type" : "block"
+    },
+    "trigger" : {
+      "url-filter" : "^[^:]+://([^/:?#]*\\.)?animeflv\\.net\\.?[:/?#]",
+      "url-filter-is-case-sensitive" : false
+    }
+  },
+  {
+    "action" : {
+      "type" : "block"
+    },
+    "trigger" : {
+      "url-filter" : "^[^:]+://([^/:?#]*\\.)?animeheaven\\.me\\.?[:/?#]",
+      "url-filter-is-case-sensitive" : false
+    }
+  },
+  {
+    "action" : {
+      "type" : "block"
+    },
+    "trigger" : {
+      "url-filter" : "^[^:]+://([^/:?#]*\\.)?animekai\\.to\\.?[:/?#]",
+      "url-filter-is-case-sensitive" : false
+    }
+  },
+  {
+    "action" : {
+      "type" : "block"
+    },
+    "trigger" : {
+      "url-filter" : "^[^:]+://([^/:?#]*\\.)?animepahe\\.pw\\.?[:/?#]",
+      "url-filter-is-case-sensitive" : false
+    }
+  },
+  {
+    "action" : {
+      "type" : "block"
+    },
+    "trigger" : {
+      "url-filter" : "^[^:]+://([^/:?#]*\\.)?animepahe\\.ru\\.?[:/?#]",
+      "url-filter-is-case-sensitive" : false
+    }
+  },
+  {
+    "action" : {
+      "type" : "block"
+    },
+    "trigger" : {
+      "url-filter" : "^[^:]+://([^/:?#]*\\.)?animesuge\\.to\\.?[:/?#]",
+      "url-filter-is-case-sensitive" : false
+    }
+  },
+  {
+    "action" : {
+      "type" : "block"
+    },
+    "trigger" : {
+      "url-filter" : "^[^:]+://([^/:?#]*\\.)?anitaku\\.to\\.?[:/?#]",
+      "url-filter-is-case-sensitive" : false
+    }
+  },
+  {
+    "action" : {
+      "type" : "block"
+    },
+    "trigger" : {
+      "url-filter" : "^[^:]+://([^/:?#]*\\.)?aniwatch\\.to\\.?[:/?#]",
+      "url-filter-is-case-sensitive" : false
+    }
+  },
+  {
+    "action" : {
+      "type" : "block"
+    },
+    "trigger" : {
+      "url-filter" : "^[^:]+://([^/:?#]*\\.)?aniwatchtv\\.to\\.?[:/?#]",
+      "url-filter-is-case-sensitive" : false
+    }
+  },
+  {
+    "action" : {
+      "type" : "block"
+    },
+    "trigger" : {
+      "url-filter" : "^[^:]+://([^/:?#]*\\.)?aniwave\\.to\\.?[:/?#]",
+      "url-filter-is-case-sensitive" : false
+    }
+  },
+  {
+    "action" : {
+      "type" : "block"
+    },
+    "trigger" : {
+      "url-filter" : "^[^:]+://([^/:?#]*\\.)?anix\\.to\\.?[:/?#]",
+      "url-filter-is-case-sensitive" : false
+    }
+  },
+  {
+    "action" : {
+      "type" : "block"
+    },
+    "trigger" : {
+      "url-filter" : "^[^:]+://([^/:?#]*\\.)?crunchyroll\\.com\\.?[:/?#]",
+      "url-filter-is-case-sensitive" : false
+    }
+  },
+  {
+    "action" : {
+      "type" : "block"
+    },
+    "trigger" : {
+      "url-filter" : "^[^:]+://([^/:?#]*\\.)?funimation\\.com\\.?[:/?#]",
+      "url-filter-is-case-sensitive" : false
+    }
+  },
+  {
+    "action" : {
+      "type" : "block"
+    },
+    "trigger" : {
       "url-filter" : "^[^:]+://([^/:?#]*\\.)?gaming\\.youtube\\.com\\.?[:/?#]",
       "url-filter-is-case-sensitive" : false
     }
@@ -13,7 +157,34 @@
       "type" : "block"
     },
     "trigger" : {
+      "url-filter" : "^[^:]+://([^/:?#]*\\.)?gogoanime3\\.co\\.?[:/?#]",
+      "url-filter-is-case-sensitive" : false
+    }
+  },
+  {
+    "action" : {
+      "type" : "block"
+    },
+    "trigger" : {
       "url-filter" : "^[^:]+://([^/:?#]*\\.)?googlevideo\\.com\\.?[:/?#]",
+      "url-filter-is-case-sensitive" : false
+    }
+  },
+  {
+    "action" : {
+      "type" : "block"
+    },
+    "trigger" : {
+      "url-filter" : "^[^:]+://([^/:?#]*\\.)?hianime\\.to\\.?[:/?#]",
+      "url-filter-is-case-sensitive" : false
+    }
+  },
+  {
+    "action" : {
+      "type" : "block"
+    },
+    "trigger" : {
+      "url-filter" : "^[^:]+://([^/:?#]*\\.)?hidive\\.com\\.?[:/?#]",
       "url-filter-is-case-sensitive" : false
     }
   },
@@ -49,6 +220,24 @@
       "type" : "block"
     },
     "trigger" : {
+      "url-filter" : "^[^:]+://([^/:?#]*\\.)?kaido\\.to\\.?[:/?#]",
+      "url-filter-is-case-sensitive" : false
+    }
+  },
+  {
+    "action" : {
+      "type" : "block"
+    },
+    "trigger" : {
+      "url-filter" : "^[^:]+://([^/:?#]*\\.)?kissanime\\.com\\.ru\\.?[:/?#]",
+      "url-filter-is-case-sensitive" : false
+    }
+  },
+  {
+    "action" : {
+      "type" : "block"
+    },
+    "trigger" : {
       "url-filter" : "^[^:]+://([^/:?#]*\\.)?m\\.youtube\\.com\\.?[:/?#]",
       "url-filter-is-case-sensitive" : false
     }
@@ -58,7 +247,25 @@
       "type" : "block"
     },
     "trigger" : {
+      "url-filter" : "^[^:]+://([^/:?#]*\\.)?miruro\\.tv\\.?[:/?#]",
+      "url-filter-is-case-sensitive" : false
+    }
+  },
+  {
+    "action" : {
+      "type" : "block"
+    },
+    "trigger" : {
       "url-filter" : "^[^:]+://([^/:?#]*\\.)?music\\.youtube\\.com\\.?[:/?#]",
+      "url-filter-is-case-sensitive" : false
+    }
+  },
+  {
+    "action" : {
+      "type" : "block"
+    },
+    "trigger" : {
+      "url-filter" : "^[^:]+://([^/:?#]*\\.)?myanime\\.live\\.?[:/?#]",
       "url-filter-is-case-sensitive" : false
     }
   },
@@ -185,6 +392,15 @@
     },
     "trigger" : {
       "url-filter" : "^[^:]+://([^/:?#]*\\.)?ytimg\\.com\\.?[:/?#]",
+      "url-filter-is-case-sensitive" : false
+    }
+  },
+  {
+    "action" : {
+      "type" : "block"
+    },
+    "trigger" : {
+      "url-filter" : "^[^:]+://([^/:?#]*\\.)?zoro\\.to\\.?[:/?#]",
       "url-filter-is-case-sensitive" : false
     }
   }
